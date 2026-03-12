@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Race Control</title>
+    <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+          --bg: #0a0c0e;
+          --panel: #111417;
+          --border: #1e2328;
+          --border-bright: #2e3540;
+          --text: #c8d6e0;
+          --text-dim: #4a5a66;
+          --text-bright: #e8f4ff;
+          --accent: #f0a500;
+
+          --start-color: #00e676;
+          --start-glow: #00e67640;
+          --race-color: #2979ff;
+          --race-glow: #2979ff40;
+          --finish-color: #ff6d00;
+          --finish-glow: #ff6d0040;
+          --end-color: #d500f9;
+          --end-glow: #d500f940;
+        }
+
+        body {
+          background: var(--bg);
+          font-family: 'Rajdhani', sans-serif;
+          min-height: 100vh;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          overflow: hidden;
+        }
+
+        /* Subtle grid background */
+        body::before {
+          content: '';
+          position: fixed;
+          inset: 0;
+          background-image:
+            linear-gradient(rgba(255,255,255,0.015) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(255,255,255,0.015) 1px, transparent 1px);
+          background-size: 40px 40px;
+          pointer-events: none;
+        }
+
+        .panel {
+          position: relative;
+          background: var(--panel);
+          border: 1px solid var(--border-bright);
+          padding: 32px 36px 28px;
+          width: 520px;
+          clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 18px 100%, 0 calc(100% - 18px));
+        }
+
+        /* Corner accents */
+        .panel::before {
+          content: '';
+          position: absolute;
+          top: -1px; left: -1px; right: -1px; bottom: -1px;
+          background: linear-gradient(135deg, var(--accent) 0%, transparent 25%, transparent 75%, var(--accent) 100%);
+          clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 18px 100%, 0 calc(100% - 18px));
+          opacity: 0.25;
+          z-index: 0;
+          pointer-events: none;
+        }
+
+        .panel-inner { position: relative; z-index: 1; }
+
+        .header {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          margin-bottom: 28px;
+          padding-bottom: 16px;
+          border-bottom: 1px solid var(--border);
+        }
+
+        .header-icon {
+          width: 36px; height: 36px;
+          display: flex; align-items: center; justify-content: center;
+        }
+
+        .flag-icon {
+          display: grid;
+          grid-template-columns: repeat(4, 1fr);
+          gap: 1px;
+          width: 28px; height: 22px;
+        }
+
+        .flag-cell {
+          background: var(--text-dim);
+        }
+        .flag-cell:nth-child(odd) { background: var(--text-bright); }
+        .flag-cell:nth-child(4n+1), .flag-cell:nth-child(4n+4) { }
+
+        .header-text { flex: 1; }
+
+        .header-title {
+          font-size: 20px;
+          font-weight: 700;
+          letter-spacing: 3px;
+          text-transform: uppercase;
+          color: var(--text-bright);
+        }
+
+        .header-sub {
+          font-family: 'Share Tech Mono', monospace;
+          font-size: 10px;
+          color: var(--text-dim);
+          letter-spacing: 2px;
+          margin-top: 2px;
+        }
+
+        .status-dot {
+          width: 8px; height: 8px;
+          border-radius: 50%;
+          background: var(--text-dim);
+          box-shadow: none;
+          transition: background 0.4s, box-shadow 0.4s;
+        }
+
+        .status-dot.active {
+          background: var(--start-color);
+          box-shadow: 0 0 8px var(--start-color), 0 0 16px var(--start-glow);
+          animation: pulse-dot 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse-dot {
+          0%, 100% { opacity: 1; }
+          50% { opacity: 0.5; }
+        }
+
+        /* Session state display */
+        .state-bar {
+          background: #0d1014;
+          border: 1px solid var(--border);
+          padding: 10px 16px;
+          margin-bottom: 24px;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+        }
+
+        .state-label {
+          font-family: 'Share Tech Mono', monospace;
+          font-size: 11px;
+          color: var(--text-dim);
+          letter-spacing: 2px;
+        }
+
+        .state-value {
+          font-family: 'Share Tech Mono', monospace;
+          font-size: 12px;
+          color: var(--text-dim);
+          letter-spacing: 3px;
+          text-transform: uppercase;
+          transition: color 0.4s;
+        }
+
+        /* Buttons grid */
+        .buttons {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 12px;
+        }
+
+        .btn {
+          position: relative;
+          border: none;
+          background: none;
+          cursor: pointer;
+          padding: 0;
+          outline: none;
+          transition: transform 0.1s;
+        }
+
+        .btn:active { transform: scale(0.97); }
+
+        .btn-inner {
+          position: relative;
+          display: flex;
+          flex-direction: column;
+          align-items: flex-start;
+          gap: 6px;
+          padding: 18px 20px 16px;
+          background: #0d1014;
+          border: 1px solid var(--border);
+          clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
+          transition: background 0.2s, border-color 0.2s;
+          overflow: hidden;
+        }
+
+        /* Colored top-left corner marker */
+        .btn-inner::before {
+          content: '';
+          position: absolute;
+          top: 0; left: 0;
+          width: 0; height: 0;
+          border-style: solid;
+          border-width: 0;
+          transition: border-width 0.2s;
+        }
+
+        /* Shimmer on hover */
+        .btn-inner::after {
+          content: '';
+          position: absolute;
+          inset: 0;
+          background: linear-gradient(135deg, transparent 40%, rgba(255,255,255,0.04) 50%, transparent 60%);
+          transform: translateX(-100%);
+          transition: transform 0.5s;
+        }
+
+        .btn:hover .btn-inner::after { transform: translateX(100%); }
+
+        /* Per-button colors */
+        .btn-start .btn-inner { border-color: #1a2e1e; }
+        .btn-start .btn-inner::before { border-color: var(--start-color) transparent transparent transparent; }
+        .btn-start:hover .btn-inner { background: #0d1a10; border-color: var(--start-color); box-shadow: inset 0 0 20px var(--start-glow), 0 0 12px var(--start-glow); }
+        .btn-start:hover .btn-inner::before { border-width: 18px; }
+        .btn-start .btn-label { color: var(--start-color); }
+
+        .btn-race .btn-inner { border-color: #161e30; }
+        .btn-race .btn-inner::before { border-color: var(--race-color) transparent transparent transparent; }
+        .btn-race:hover .btn-inner { background: #0d1220; border-color: var(--race-color); box-shadow: inset 0 0 20px var(--race-glow), 0 0 12px var(--race-glow); }
+        .btn-race:hover .btn-inner::before { border-width: 18px; }
+        .btn-race .btn-label { color: var(--race-color); }
+
+        .btn-finish .btn-inner { border-color: #2e1a0d; }
+        .btn-finish .btn-inner::before { border-color: var(--finish-color) transparent transparent transparent; }
+        .btn-finish:hover .btn-inner { background: #1a1008; border-color: var(--finish-color); box-shadow: inset 0 0 20px var(--finish-glow), 0 0 12px var(--finish-glow); }
+        .btn-finish:hover .btn-inner::before { border-width: 18px; }
+        .btn-finish .btn-label { color: var(--finish-color); }
+
+        .btn-end .btn-inner { border-color: #250d2e; }
+        .btn-end .btn-inner::before { border-color: var(--end-color) transparent transparent transparent; }
+        .btn-end:hover .btn-inner { background: #160a1a; border-color: var(--end-color); box-shadow: inset 0 0 20px var(--end-glow), 0 0 12px var(--end-glow); }
+        .btn-end:hover .btn-inner::before { border-width: 18px; }
+        .btn-end .btn-label { color: var(--end-color); }
+
+        .btn-num {
+          font-family: 'Share Tech Mono', monospace;
+          font-size: 10px;
+          color: var(--text-dim);
+          letter-spacing: 2px;
+        }
+
+        .btn-label {
+          font-size: 15px;
+          font-weight: 700;
+          letter-spacing: 3px;
+          text-transform: uppercase;
+          line-height: 1;
+          transition: text-shadow 0.2s;
+        }
+
+        .btn:hover .btn-label { text-shadow: 0 0 10px currentColor; }
+
+        .btn-desc {
+          font-family: 'Share Tech Mono', monospace;
+          font-size: 9px;
+          color: var(--text-dim);
+          letter-spacing: 1.5px;
+          text-transform: uppercase;
+          margin-top: 2px;
+        }
+
+        /* Active state for buttons */
+        .btn.is-active .btn-inner {
+          animation: btn-activate 0.4s ease-out forwards;
+        }
+
+        @keyframes btn-activate {
+          0% { transform: scale(0.98); }
+          50% { transform: scale(1.01); }
+          100% { transform: scale(1); }
+        }
+
+        /* Footer */
+        .footer {
+          margin-top: 20px;
+          padding-top: 14px;
+          border-top: 1px solid var(--border);
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+        }
+
+        .footer-info {
+          font-family: 'Share Tech Mono', monospace;
+          font-size: 10px;
+          color: var(--text-dim);
+          letter-spacing: 1.5px;
+        }
+
+        .seq-display {
+          display: flex;
+          gap: 4px;
+        }
+
+        .seq-pip {
+          width: 18px; height: 4px;
+          background: var(--border);
+          transition: background 0.4s, box-shadow 0.4s;
+        }
+
+        .seq-pip.done { background: var(--accent); box-shadow: 0 0 6px var(--accent); }
+
+        /* Toast notification */
+        .toast {
+          position: fixed;
+          bottom: 30px;
+          left: 50%;
+          transform: translateX(-50%) translateY(60px);
+          background: var(--panel);
+          border: 1px solid var(--border-bright);
+          padding: 10px 20px;
+          font-family: 'Share Tech Mono', monospace;
+          font-size: 11px;
+          letter-spacing: 2px;
+          color: var(--text-bright);
+          opacity: 0;
+          transition: transform 0.3s, opacity 0.3s;
+          pointer-events: none;
+          white-space: nowrap;
+        }
+
+        .toast.show {
+          transform: translateX(-50%) translateY(0);
+          opacity: 1;
+        }
+    </style>
+</head>
+<body>
+
+<div class="panel">
+    <div class="panel-inner">
+
+        <div class="header">
+            <div class="header-icon">
+                <div class="flag-icon">
+                    <div class="flag-cell"></div><div class="flag-cell"></div><div class="flag-cell"></div><div class="flag-cell"></div>
+                    <div class="flag-cell"></div><div class="flag-cell"></div><div class="flag-cell"></div><div class="flag-cell"></div>
+                    <div class="flag-cell"></div><div class="flag-cell"></div><div class="flag-cell"></div><div class="flag-cell"></div>
+                    <div class="flag-cell"></div><div class="flag-cell"></div><div class="flag-cell"></div><div class="flag-cell"></div>
+                </div>
+            </div>
+            <div class="header-text">
+                <div class="header-title">Race Control</div>
+                <div class="header-sub">SESSION MANAGEMENT PANEL · v2.4</div>
+            </div>
+            <div class="status-dot" id="statusDot"></div>
+        </div>
+
+        <div class="state-bar">
+            <span class="state-label">CURRENT STATE</span>
+            <span class="state-value" id="stateValue">STANDBY</span>
+        </div>
+
+        <div class="buttons">
+
+            <button class="btn btn-start" onclick="handleAction(this, 'START RACE', 'Race initiated — green flag deployed', 'RACE STARTED', 0)">
+                <div class="btn-inner">
+                    <span class="btn-num">01 ——</span>
+                    <span class="btn-label">Start Race</span>
+                    <span class="btn-desc">Deploy green flag</span>
+                </div>
+            </button>
+
+            <button class="btn btn-race" onclick="handleAction(this, 'RACE MODE', 'Race mode active — full monitoring on', 'RACE MODE', 1)">
+                <div class="btn-inner">
+                    <span class="btn-num">02 ——</span>
+                    <span class="btn-label">Race Mode</span>
+                    <span class="btn-desc">Activate monitoring</span>
+                </div>
+            </button>
+
+            <button class="btn btn-finish" onclick="handleAction(this, 'FINISH RACE', 'Checkered flag deployed — race concluding', 'FINISHING', 2)">
+                <div class="btn-inner">
+                    <span class="btn-num">03 ——</span>
+                    <span class="btn-label">Finish Race</span>
+                    <span class="btn-desc">Checkered flag</span>
+                </div>
+            </button>
+
+            <button class="btn btn-end" onclick="handleAction(this, 'SESSION END', 'Session terminated — results locked', 'SESSION END', 3)">
+                <div class="btn-inner">
+                    <span class="btn-num">04 ——</span>
+                    <span class="btn-label">Session End</span>
+                    <span class="btn-desc">Terminate session</span>
+                </div>
+            </button>
+
+        </div>
+
+        <div class="footer">
+            <span class="footer-info" id="footerLog">AWAITING INPUT</span>
+            <div class="seq-display">
+                <div class="seq-pip" id="pip0"></div>
+                <div class="seq-pip" id="pip1"></div>
+                <div class="seq-pip" id="pip2"></div>
+                <div class="seq-pip" id="pip3"></div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+    let toastTimer;
+
+    function handleAction(btn, stateText, toastText, stateDisplay, pipIndex) {
+      // Update state bar
+      document.getElementById('stateValue').textContent = stateDisplay;
+      document.getElementById('stateValue').style.color = getColor(pipIndex);
+
+      // Update status dot
+      const dot = document.getElementById('statusDot');
+      dot.classList.add('active');
+
+      // Button activation flash
+      btn.classList.add('is-active');
+      setTimeout(() => btn.classList.remove('is-active'), 500);
+
+      // Update footer log
+      document.getElementById('footerLog').textContent = stateText + ' · CONFIRMED';
+
+      // Light up pips up to current
+      for (let i = 0; i <= pipIndex; i++) {
+        document.getElementById('pip' + i).classList.add('done');
+      }
+
+      // Show toast
+      const toast = document.getElementById('toast');
+      toast.textContent = '▶ ' + toastText.toUpperCase();
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove('show'), 2800);
+    }
+
+    function getColor(index) {
+      return ['#00e676', '#2979ff', '#ff6d00', '#d500f9'][index];
+    }
+</script>
+
+</body>
+</html>
