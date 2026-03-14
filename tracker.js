@@ -1,25 +1,35 @@
-/* tracker.js - The "Brain" that sends lap data to the server */
+/* tracker.js - The "Brain" for the Lap-line Observer */
 
 let socket;
 
-// This function runs when you click "Unlock"
 function attemptLogin() {
     const key = document.getElementById('access-key').value;
+    const errorMsg = document.getElementById('error-msg');
 
-    // Connect to the server using the key provided
+    // Reset error message
+    if (errorMsg) errorMsg.innerText = "";
+
+    // Connect with the provided key
     socket = io({ auth: { token: key } });
 
-    // When the server says "Yes, you are logged in"
     socket.on("connect", () => {
         document.getElementById('auth-section').style.display = 'none';
         document.getElementById('tracker-section').style.display = 'flex';
     });
+
+    // REQUIREMENT: Wait 500ms before showing error
+    socket.on("connect_error", () => {
+        setTimeout(() => {
+            if (errorMsg) {
+                errorMsg.innerText = "Incorrect Access Key. Please try again.";
+                errorMsg.style.color = "red";
+            }
+        }, 500); // 500 milliseconds = 0.5 seconds
+    });
 }
 
-// This function sends the car number to the server
 function recordLap(carNumber) {
-    console.log("Reporting: Car " + carNumber + " passed the line.");
-    if (socket) {
+    if (socket && socket.connected) {
         socket.emit("lap_crossed", carNumber);
     }
 }
