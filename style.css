@@ -1,0 +1,47 @@
+/* style.css - The "Paint and Layout" of our tracker */
+
+body {
+    font-family: 'Segoe UI', sans-serif;
+    margin: 0;
+    background-color: #1a1a1a;
+    color: white;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+}
+
+/* The login screen container */
+#auth-section {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+}
+
+/* The Grid for the 8 big buttons */
+#button-container {
+    display: grid;
+    /* This makes buttons resize automatically for tablets */
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 15px;
+    padding: 20px;
+    flex-grow: 1;
+}
+
+/* Big blue buttons for the observer to tap */
+.car-button {
+    background-color: #007bff;
+    color: white;
+    border-radius: 15px;
+    font-size: 4rem;
+    font-weight: bold;
+    cursor: pointer;
+    min-height: 150px;
+}
+
+/* When the button is pressed, it shrinks slightly to give feedback */
+.car-button:active {
+    transform: scale(0.92);
+    background-color: #0056b3;
+}
