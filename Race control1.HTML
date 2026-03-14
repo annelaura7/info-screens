@@ -1,0 +1,1063 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Race Control</title>
+    <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+          --bg: #0a0c0e;
+          --panel: #111417;
+          --border: #1e2328;
+          --border-bright: #2e3540;
+          --text: #c8d6e0;
+          --text-dim: #4a5a66;
+          --text-bright: #e8f4ff;
+          --accent: #f0a500;
+
+          --start-color: #00e676;
+          --start-glow: #00e67640;
+          --race-color: #2979ff;
+          --race-glow: #2979ff40;
+          --finish-color: #ff6d00;
+          --finish-glow: #ff6d0040;
+          --end-color: #d500f9;
+          --end-glow: #d500f940;
+        }
+
+        body {
+          background: var(--bg);
+          font-family: 'Rajdhani', sans-serif;
+          min-height: 100vh;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          overflow: hidden;
+        }
+
+        /* Subtle grid background */
+        body::before {
+          content: '';
+          position: fixed;
+          inset: 0;
+          background-image:
+            linear-gradient(rgba(255,255,255,0.015) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(255,255,255,0.015) 1px, transparent 1px);
+          background-size: 40px 40px;
+          pointer-events: none;
+        }
+
+        .panel {
+          position: relative;
+          background: var(--panel);
+          border: 1px solid var(--border-bright);
+          padding: 32px 36px 28px;
+          width: 520px;
+          clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 18px 100%, 0 calc(100% - 18px));
+        }
+
+        /* Corner accents */
+        .panel::before {
+          content: '';
+          position: absolute;
+          top: -1px; left: -1px; right: -1px; bottom: -1px;
+          background: linear-gradient(135deg, var(--accent) 0%, transparent 25%, transparent 75%, var(--accent) 100%);
+          clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 18px 100%, 0 calc(100% - 18px));
+          opacity: 0.25;
+          z-index: 0;
+          pointer-events: none;
+        }
+
+        .panel-inner { position: relative; z-index: 1; }
+
+        .header {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          margin-bottom: 28px;
+          padding-bottom: 16px;
+          border-bottom: 1px solid var(--border);
+        }
+
+        .header-icon {
+          width: 36px; height: 36px;
+          display: flex; align-items: center; justify-content: center;
+        }
+
+        .flag-icon {
+          display: grid;
+          grid-template-columns: repeat(4, 1fr);
+          gap: 1px;
+          width: 28px; height: 22px;
+        }
+
+        .flag-cell {
+          background: var(--text-dim);
+        }
+        .flag-cell:nth-child(odd) { background: var(--text-bright); }
+        .flag-cell:nth-child(4n+1), .flag-cell:nth-child(4n+4) { }
+
+        .header-text { flex: 1; }
+
+        .header-title {
+          font-size: 20px;
+          font-weight: 700;
+          letter-spacing: 3px;
+          text-transform: uppercase;
+          color: var(--text-bright);
+        }
+
+        .header-sub {
+          font-family: 'Share Tech Mono', monospace;
+          font-size: 10px;
+          color: var(--text-dim);
+          letter-spacing: 2px;
+          margin-top: 2px;
+        }
+
+        .status-dot {
+          width: 8px; height: 8px;
+          border-radius: 50%;
+          background: var(--text-dim);
+          box-shadow: none;
+          transition: background 0.4s, box-shadow 0.4s;
+        }
+
+        .status-dot.active {
+          background: var(--start-color);
+          box-shadow: 0 0 8px var(--start-color), 0 0 16px var(--start-glow);
+          animation: pulse-dot 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse-dot {
+          0%, 100% { opacity: 1; }
+          50% { opacity: 0.5; }
+        }
+
+        /* Session state display */
+        .state-bar {
+          background: #0d1014;
+          border: 1px solid var(--border);
+          padding: 10px 16px;
+          margin-bottom: 24px;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+        }
+
+        .state-label {
+          font-family: 'Share Tech Mono', monospace;
+          font-size: 11px;
+          color: var(--text-dim);
+          letter-spacing: 2px;
+        }
+
+        .state-value {
+          font-family: 'Share Tech Mono', monospace;
+          font-size: 12px;
+          color: var(--text-dim);
+          letter-spacing: 3px;
+          text-transform: uppercase;
+          transition: color 0.4s;
+        }
+
+        /* Buttons grid */
+        .buttons {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 12px;
+        }
+
+        .btn {
+          position: relative;
+          border: none;
+          background: none;
+          cursor: pointer;
+          padding: 0;
+          outline: none;
+          transition: transform 0.1s;
+        }
+
+        .btn:active { transform: scale(0.97); }
+
+        .btn-inner {
+          position: relative;
+          display: flex;
+          flex-direction: column;
+          align-items: flex-start;
+          gap: 6px;
+          padding: 18px 20px 16px;
+          background: #0d1014;
+          border: 1px solid var(--border);
+          clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
+          transition: background 0.2s, border-color 0.2s;
+          overflow: hidden;
+        }
+
+        /* Colored top-left corner marker */
+        .btn-inner::before {
+          content: '';
+          position: absolute;
+          top: 0; left: 0;
+          width: 0; height: 0;
+          border-style: solid;
+          border-width: 0;
+          transition: border-width 0.2s;
+        }
+
+        /* Shimmer on hover */
+        .btn-inner::after {
+          content: '';
+          position: absolute;
+          inset: 0;
+          background: linear-gradient(135deg, transparent 40%, rgba(255,255,255,0.04) 50%, transparent 60%);
+          transform: translateX(-100%);
+          transition: transform 0.5s;
+        }
+
+        .btn:hover .btn-inner::after { transform: translateX(100%); }
+
+        /* Per-button colors */
+        .btn-start .btn-inner { border-color: #1a2e1e; }
+        .btn-start .btn-inner::before { border-color: var(--start-color) transparent transparent transparent; }
+        .btn-start:hover .btn-inner { background: #0d1a10; border-color: var(--start-color); box-shadow: inset 0 0 20px var(--start-glow), 0 0 12px var(--start-glow); }
+        .btn-start:hover .btn-inner::before { border-width: 18px; }
+        .btn-start .btn-label { color: var(--start-color); }
+
+        .btn-race .btn-inner { border-color: #161e30; }
+        .btn-race .btn-inner::before { border-color: var(--race-color) transparent transparent transparent; }
+        .btn-race:hover .btn-inner { background: #0d1220; border-color: var(--race-color); box-shadow: inset 0 0 20px var(--race-glow), 0 0 12px var(--race-glow); }
+        .btn-race:hover .btn-inner::before { border-width: 18px; }
+        .btn-race .btn-label { color: var(--race-color); }
+
+        .btn-finish .btn-inner { border-color: #2e1a0d; }
+        .btn-finish .btn-inner::before { border-color: var(--finish-color) transparent transparent transparent; }
+        .btn-finish:hover .btn-inner { background: #1a1008; border-color: var(--finish-color); box-shadow: inset 0 0 20px var(--finish-glow), 0 0 12px var(--finish-glow); }
+        .btn-finish:hover .btn-inner::before { border-width: 18px; }
+        .btn-finish .btn-label { color: var(--finish-color); }
+
+        .btn-end .btn-inner { border-color: #250d2e; }
+        .btn-end .btn-inner::before { border-color: var(--end-color) transparent transparent transparent; }
+        .btn-end:hover .btn-inner { background: #160a1a; border-color: var(--end-color); box-shadow: inset 0 0 20px var(--end-glow), 0 0 12px var(--end-glow); }
+        .btn-end:hover .btn-inner::before { border-width: 18px; }
+        .btn-end .btn-label { color: var(--end-color); }
+
+        .btn-num {
+          font-family: 'Share Tech Mono', monospace;
+          font-size: 10px;
+          color: var(--text-dim);
+          letter-spacing: 2px;
+        }
+
+        .btn-label {
+          font-size: 15px;
+          font-weight: 700;
+          letter-spacing: 3px;
+          text-transform: uppercase;
+          line-height: 1;
+          transition: text-shadow 0.2s;
+        }
+
+        .btn:hover .btn-label { text-shadow: 0 0 10px currentColor; }
+
+        .btn-desc {
+          font-family: 'Share Tech Mono', monospace;
+          font-size: 9px;
+          color: var(--text-dim);
+          letter-spacing: 1.5px;
+          text-transform: uppercase;
+          margin-top: 2px;
+        }
+
+        /* Active state for buttons */
+        .btn.is-active .btn-inner {
+          animation: btn-activate 0.4s ease-out forwards;
+        }
+
+        @keyframes btn-activate {
+          0% { transform: scale(0.98); }
+          50% { transform: scale(1.01); }
+          100% { transform: scale(1); }
+        }
+
+        /* Footer */
+        .footer {
+          margin-top: 20px;
+          padding-top: 14px;
+          border-top: 1px solid var(--border);
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+        }
+
+        .footer-info {
+          font-family: 'Share Tech Mono', monospace;
+          font-size: 10px;
+          color: var(--text-dim);
+          letter-spacing: 1.5px;
+        }
+
+        .seq-display {
+          display: flex;
+          gap: 4px;
+        }
+
+        .seq-pip {
+          width: 18px; height: 4px;
+          background: var(--border);
+          transition: background 0.4s, box-shadow 0.4s;
+        }
+
+        .seq-pip.done { background: var(--accent); box-shadow: 0 0 6px var(--accent); }
+
+        /* Toast notification */
+        .toast {
+          position: fixed;
+          bottom: 30px;
+          left: 50%;
+          transform: translateX(-50%) translateY(60px);
+          background: var(--panel);
+          border: 1px solid var(--border-bright);
+          padding: 10px 20px;
+          font-family: 'Share Tech Mono', monospace;
+          font-size: 11px;
+          letter-spacing: 2px;
+          color: var(--text-bright);
+          opacity: 0;
+          transition: transform 0.3s, opacity 0.3s;
+          pointer-events: none;
+          white-space: nowrap;
+        }
+
+        .toast.show {
+          transform: translateX(-50%) translateY(0);
+          opacity: 1;
+        }
+    </style>
+</head>
+<body>
+
+<div class="panel">
+    <div class="panel-inner">
+
+        <div class="header">
+            <div class="header-icon">
+                <div class="flag-icon">
+                    <div class="flag-cell"></div><div class="flag-cell"></div><div class="flag-cell"></div><div class="flag-cell"></div>
+                    <div class="flag-cell"></div><div class="flag-cell"></div><div class="flag-cell"></div><div class="flag-cell"></div>
+                    <div class="flag-cell"></div><div class="flag-cell"></div><div class="flag-cell"></div><div class="flag-cell"></div>
+                    <div class="flag-cell"></div><div class="flag-cell"></div><div class="flag-cell"></div><div class="flag-cell"></div>
+                </div>
+            </div>
+            <div class="header-text">
+                <div class="header-title">Race Control</div>
+                <div class="header-sub">SESSION MANAGEMENT PANEL · v2.4</div>
+            </div>
+            <div class="status-dot" id="statusDot"></div>
+        </div>
+
+        <div class="state-bar">
+            <span class="state-label">CURRENT STATE</span>
+            <span class="state-value" id="stateValue">STANDBY</span>
+        </div>
+
+        <div class="buttons">
+
+            <button class="btn btn-start" onclick="handleAction(this, 'START RACE', 'Race initiated — green flag deployed', 'RACE STARTED', 0)">
+                <div class="btn-inner">
+                    <span class="btn-num">01 ——</span>
+                    <span class="btn-label">Start Race</span>
+                    <span class="btn-desc">Deploy green flag</span>
+                </div>
+            </button>
+
+            <button class="btn btn-race" onclick="handleAction(this, 'RACE MODE', 'Race mode active — full monitoring on', 'RACE MODE', 1)">
+                <div class="btn-inner">
+                    <span class="btn-num">02 ——</span>
+                    <span class="btn-label">Race Mode</span>
+                    <span class="btn-desc">Activate monitoring</span>
+                </div>
+            </button>
+
+            <button class="btn btn-finish" onclick="handleAction(this, 'FINISH RACE', 'Checkered flag deployed — race concluding', 'FINISHING', 2)">
+                <div class="btn-inner">
+                    <span class="btn-num">03 ——</span>
+                    <span class="btn-label">Finish Race</span>
+                    <span class="btn-desc">Checkered flag</span>
+                </div>
+            </button>
+
+            <button class="btn btn-end" onclick="handleAction(this, 'SESSION END', 'Session terminated — results locked', 'SESSION END', 3)">
+                <div class="btn-inner">
+                    <span class="btn-num">04 ——</span>
+                    <span class="btn-label">Session End</span>
+                    <span class="btn-desc">Terminate session</span>
+                </div>
+            </button>
+
+        </div>
+
+        <div class="footer">
+            <span class="footer-info" id="footerLog">AWAITING INPUT</span>
+            <div class="seq-display">
+                <div class="seq-pip" id="pip0"></div>
+                <div class="seq-pip" id="pip1"></div>
+                <div class="seq-pip" id="pip2"></div>
+                <div class="seq-pip" id="pip3"></div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+    let toastTimer;
+
+    function handleAction(btn, stateText, toastText, stateDisplay, pipIndex) {
+      // Update state bar
+      document.getElementById('stateValue').textContent = stateDisplay;
+      document.getElementById('stateValue').style.color = getColor(pipIndex);
+
+      // Update status dot
+      const dot = document.getElementById('statusDot');
+      dot.classList.add('active');
+
+      // Button activation flash
+      btn.classList.add('is-active');
+      setTimeout(() => btn.classList.remove('is-active'), 500);
+
+      // Update footer log
+      document.getElementById('footerLog').textContent = stateText + ' · CONFIRMED';
+
+      // Light up pips up to current
+      for (let i = 0; i <= pipIndex; i++) {
+        document.getElementById('pip' + i).classList.add('done');
+      }
+
+      // Show toast
+      const toast = document.getElementById('toast');
+      toast.textContent = '▶ ' + toastText.toUpperCase();
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove('show'), 2800);
+    }
+
+    function getColor(index) {
+      return ['#00e676', '#2979ff', '#ff6d00', '#d500f9'][index];
+    }
+</script>
+
+</body>
+</html>
+
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Race Control · /race-control</title>
+
+    <!-- Socket.IO client — loaded from your server -->
+    <script src="http://localhost:3000/socket.io/socket.io.js"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&display=swap');
+
+        :root {
+          --red: #FF3B30; --orange: #FF9500; --green: #34C759;
+          --blue: #0A84FF; --cyan: #00C7BE; --yellow: #FFD60A;
+          --bg: #050507; --panel: #0b0b10; --border: #1a1a28;
+          --text: #c8c8d8; --dim: #44445a; --bright: #f0f0ff;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+          background: var(--bg); color: var(--text);
+          font-family: 'Share Tech Mono', monospace;
+          min-height: 100vh; overflow-x: hidden;
+          background-image:
+            radial-gradient(ellipse at 20% 0%, rgba(255,59,48,0.06) 0%, transparent 60%),
+            radial-gradient(ellipse at 80% 100%, rgba(10,132,255,0.06) 0%, transparent 60%);
+        }
+
+        /* ─ Header ─ */
+        #header {
+          background: linear-gradient(135deg, #0d0005 0%, #05050a 100%);
+          border-bottom: 2px solid var(--red);
+          padding: 16px 28px; display: flex; align-items: center; justify-content: space-between;
+        }
+        #header .logo { font-family: 'Orbitron', monospace; }
+        #header .logo .sub { font-size: 9px; letter-spacing: 6px; color: var(--red); margin-bottom: 2px; }
+        #header .logo .main { font-size: 24px; font-weight: 900; letter-spacing: 4px; color: var(--bright); }
+        #clock-wrap { text-align: right; }
+        #clock-wrap .label { font-size: 9px; letter-spacing: 3px; color: var(--dim); }
+        #clock { font-family: 'Orbitron', monospace; font-size: 28px; color: var(--yellow); letter-spacing: 4px; font-weight: 700; }
+        #lap-counter { font-size: 9px; letter-spacing: 2px; color: var(--dim); margin-top: 2px; }
+
+        /* ─ Connection Status ─ */
+        #conn-status {
+          font-size: 9px; letter-spacing: 2px; margin-top: 4px;
+          display: flex; align-items: center; justify-content: flex-end; gap: 6px;
+        }
+        #conn-dot {
+          width: 8px; height: 8px; border-radius: 50%;
+          background: var(--red); transition: background 0.3s;
+        }
+        #conn-dot.connected { background: var(--green); }
+
+        /* ─ Flag Banner ─ */
+        #flag-banner {
+          height: 0; overflow: hidden; transition: height 0.3s;
+          display: flex; align-items: center; justify-content: center;
+          font-family: 'Orbitron', monospace; font-size: 16px; font-weight: 900;
+          letter-spacing: 8px; text-transform: uppercase;
+        }
+        #flag-banner.active { height: 52px; }
+
+        /* ─ Grid ─ */
+        #grid {
+          display: grid;
+          grid-template-columns: 320px 1fr 280px;
+          grid-template-rows: auto auto;
+          gap: 1px; background: var(--border);
+          min-height: calc(100vh - 120px);
+        }
+
+        .panel { background: var(--panel); padding: 20px; }
+
+        .panel-title {
+          font-size: 9px; letter-spacing: 4px; color: var(--red);
+          border-bottom: 1px solid var(--border); padding-bottom: 12px; margin-bottom: 16px;
+          text-transform: uppercase;
+        }
+
+        /* ─ Sessions Panel ─ */
+        #sessions-panel { grid-row: 1 / 3; overflow-y: auto; max-height: calc(100vh - 90px); }
+
+        .session-card {
+          background: #080810; border: 1px solid var(--border);
+          margin-bottom: 10px; padding: 14px; cursor: pointer;
+          transition: border-color 0.15s;
+        }
+        .session-card:hover { border-color: var(--blue); }
+        .session-card.active-session { border-color: var(--green); }
+        .session-card.selected { border-color: var(--orange); background: #100d00; }
+
+        .session-id { font-family: 'Orbitron', monospace; font-size: 12px; font-weight: 700; letter-spacing: 2px; }
+        .session-meta { font-size: 10px; color: var(--dim); margin-top: 4px; letter-spacing: 1px; }
+
+        .status-badge {
+          display: inline-block; font-size: 9px; letter-spacing: 2px;
+          padding: 2px 7px; border: 1px solid;
+        }
+        .badge-queued   { color: var(--cyan);   border-color: #00C7BE44; background: #00C7BE11; }
+        .badge-active   { color: var(--green);  border-color: #34C75944; background: #34C75911; }
+        .badge-finished { color: var(--dim);    border-color: #44444444; background: #11111111; }
+        .badge-paused   { color: var(--orange); border-color: #FF950044; background: #FF950011; }
+
+        /* ─ Leaderboard ─ */
+        #leaderboard-panel { grid-column: 2; grid-row: 1; }
+
+        .lb-row {
+          display: flex; align-items: center; gap: 14px;
+          padding: 10px 12px; border-bottom: 1px solid #0e0e18;
+          transition: background 0.2s;
+        }
+        .lb-row:hover { background: #0d0d18; }
+        .lb-pos { font-family: 'Orbitron', monospace; font-size: 18px; font-weight: 900; width: 32px; text-align: center; color: var(--dim); }
+        .lb-pos.p1 { color: var(--yellow); }
+        .lb-pos.p2 { color: #c0c0c0; }
+        .lb-pos.p3 { color: #cd7f32; }
+        .lb-kart { width: 10px; height: 10px; border-radius: 1px; flex-shrink: 0; }
+        .lb-name { flex: 1; font-size: 13px; letter-spacing: 1px; }
+        .lb-laps { font-size: 11px; color: var(--dim); min-width: 60px; }
+        .lb-best { font-size: 13px; color: var(--cyan); font-family: 'Orbitron', monospace; min-width: 90px; }
+        .lb-last { font-size: 11px; color: var(--dim); min-width: 80px; }
+
+        /* ─ Controls ─ */
+        #controls-panel { grid-column: 2; grid-row: 2; }
+
+        .ctrl-row { display: flex; gap: 10px; margin-bottom: 10px; }
+
+        .btn {
+          flex: 1; padding: 12px 8px; border: none; cursor: pointer;
+          font-family: 'Share Tech Mono', monospace; font-size: 11px;
+          letter-spacing: 2px; font-weight: bold; text-transform: uppercase;
+          transition: filter 0.15s, transform 0.08s;
+        }
+        .btn:active { transform: scale(0.97); }
+        .btn:hover  { filter: brightness(1.15); }
+
+        .btn-start   { background: var(--green);  color: #000; }
+        .btn-pause   { background: var(--orange); color: #000; }
+        .btn-stop    { background: var(--red);    color: #fff; }
+        .btn-lap     { background: #0A84FF;       color: #fff; }
+        .btn-penalty { background: #5E5CE6;       color: #fff; }
+        .btn-flag    { background: var(--yellow); color: #000; }
+
+        .btn:disabled { opacity: 0.3; cursor: not-allowed; transform: none; }
+
+        /* ─ Race Timer ─ */
+        #race-timer-wrap { text-align: center; padding: 20px 0 10px; }
+        #race-label { font-size: 9px; letter-spacing: 4px; color: var(--dim); }
+        #race-timer {
+          font-family: 'Orbitron', monospace; font-size: 52px; font-weight: 900;
+          letter-spacing: 6px; color: var(--bright);
+          text-shadow: 0 0 30px rgba(255,255,255,0.15);
+        }
+        #race-timer.critical { color: var(--red); animation: pulse 0.5s infinite alternate; }
+        @keyframes pulse { from { opacity: 1; } to { opacity: 0.5; } }
+        #race-timer.paused { color: var(--orange); }
+        #progress-bar  { height: 4px; background: #111; margin: 12px 0; }
+        #progress-fill { height: 100%; background: var(--green); width: 100%; transition: width 1s linear; }
+
+        /* ─ Event Log ─ */
+        #log-panel { grid-column: 3; grid-row: 1 / 3; }
+        #event-log { max-height: calc(100vh - 220px); overflow-y: auto; }
+        #event-log::-webkit-scrollbar       { width: 4px; }
+        #event-log::-webkit-scrollbar-track { background: #0a0a0a; }
+        #event-log::-webkit-scrollbar-thumb { background: #333; }
+
+        .log-entry { padding: 8px 0; border-bottom: 1px solid #0e0e14; font-size: 11px; line-height: 1.4; }
+        .log-time  { color: var(--dim); font-size: 10px; letter-spacing: 1px; }
+        .log-msg   { color: var(--text); }
+        .log-entry.ev-start   .log-msg { color: var(--green); }
+        .log-entry.ev-stop    .log-msg { color: var(--red); }
+        .log-entry.ev-lap     .log-msg { color: var(--cyan); }
+        .log-entry.ev-flag    .log-msg { color: var(--yellow); }
+        .log-entry.ev-penalty .log-msg { color: #BF5AF2; }
+        .log-entry.ev-pause   .log-msg { color: var(--orange); }
+        .log-entry.ev-sync    .log-msg { color: var(--dim); font-style: italic; }
+
+        /* ─ Racer Chips ─ */
+        .racer-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0; }
+        .racer-chip {
+          padding: 4px 10px; font-size: 10px; letter-spacing: 1px;
+          border: 1px solid #222; cursor: pointer; transition: border-color 0.1s;
+          display: flex; align-items: center; gap: 6px;
+        }
+        .racer-chip:hover    { border-color: var(--blue); }
+        .racer-chip.selected { border-color: var(--orange); background: #1a1200; }
+        .chip-dot { width: 8px; height: 8px; border-radius: 1px; }
+
+        .no-session {
+          text-align: center; padding: 40px 20px;
+          color: var(--dim); font-size: 11px; letter-spacing: 3px;
+          border: 1px dashed #1a1a28; margin-top: 20px;
+        }
+
+        /* ─ Scanlines ─ */
+        body::after {
+          content: ""; pointer-events: none; position: fixed;
+          top: 0; left: 0; right: 0; bottom: 0; z-index: 9999;
+          background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.08) 2px, rgba(0,0,0,0.08) 4px);
+        }
+
+        .flag-btn { font-size: 16px; }
+    </style>
+</head>
+<body>
+
+<!-- Header -->
+<div id="header">
+    <div class="logo">
+        <div class="sub">APEX MOTORSPORT COMPLEX</div>
+        <div class="main">◼ RACE CONTROL</div>
+    </div>
+    <div id="clock-wrap">
+        <div class="label">SYSTEM CLOCK</div>
+        <div id="clock">--:--:--</div>
+        <div id="conn-status">
+            <div id="conn-dot"></div>
+            <span id="conn-label">DISCONNECTED</span>
+        </div>
+        <div id="lap-counter">0 SESSIONS MANAGED TODAY</div>
+    </div>
+</div>
+
+<!-- Flag Banner -->
+<div id="flag-banner"></div>
+
+<!-- Main Grid -->
+<div id="grid">
+
+    <!-- Sessions List -->
+    <div class="panel" id="sessions-panel">
+        <div class="panel-title">SESSION QUEUE</div>
+        <div id="sessions-list"></div>
+    </div>
+
+    <!-- Leaderboard -->
+    <div class="panel" id="leaderboard-panel">
+        <div class="panel-title">LIVE LEADERBOARD</div>
+        <div id="leaderboard-header" style="display:flex;gap:14px;padding:4px 12px;font-size:9px;letter-spacing:2px;color:var(--dim);border-bottom:1px solid var(--border);margin-bottom:8px;">
+            <span style="width:32px;text-align:center">#</span>
+            <span style="width:10px"></span>
+            <span style="flex:1">RACER</span>
+            <span style="min-width:60px">LAPS</span>
+            <span style="min-width:90px">BEST LAP</span>
+            <span style="min-width:80px">LAST LAP</span>
+        </div>
+        <div id="leaderboard"></div>
+    </div>
+
+    <!-- Controls -->
+    <div class="panel" id="controls-panel">
+        <div class="panel-title">RACE CONTROLS</div>
+        <div id="race-timer-wrap">
+            <div id="race-label">TIME REMAINING</div>
+            <div id="race-timer">--:--</div>
+            <div id="progress-bar"><div id="progress-fill"></div></div>
+        </div>
+
+        <div id="racer-chips-wrap">
+            <div style="font-size:9px;letter-spacing:3px;color:var(--dim);margin-bottom:8px">SELECT RACER FOR LAP</div>
+            <div class="racer-chips" id="racer-chips"></div>
+        </div>
+
+        <div class="ctrl-row">
+            <button class="btn btn-start" id="btn-start" onclick="controlStart()" disabled>▶ START</button>
+            <button class="btn btn-pause" id="btn-pause" onclick="controlPause()" disabled>⏸ PAUSE</button>
+            <button class="btn btn-stop"  id="btn-stop"  onclick="controlStop()"  disabled>■ END</button>
+        </div>
+
+        <div class="ctrl-row">
+            <button class="btn btn-lap"     id="btn-lap"     onclick="controlLap()"     disabled>◯ RECORD LAP</button>
+            <button class="btn btn-penalty" id="btn-penalty" onclick="controlPenalty()" disabled>⚑ PENALTY +5s</button>
+        </div>
+
+        <div class="ctrl-row" style="margin-top:8px">
+            <button class="btn btn-flag flag-btn" onclick="controlFlag('🟢 GREEN FLAG — TRACK CLEAR','#34C759')">🟢 GREEN</button>
+            <button class="btn btn-flag flag-btn" onclick="controlFlag('🟡 YELLOW FLAG — CAUTION','#FFD60A')">🟡 YELLOW</button>
+            <button class="btn btn-flag flag-btn" onclick="controlFlag('🔴 RED FLAG — RACE STOPPED','#FF3B30')">🔴 RED</button>
+            <button class="btn btn-flag flag-btn" onclick="controlFlag('🏁 CHEQUERED FLAG — SESSION COMPLETE','#fff')">🏁 FINISH</button>
+        </div>
+    </div>
+
+    <!-- Event Log -->
+    <div class="panel" id="log-panel">
+        <div class="panel-title">EVENT LOG</div>
+        <div id="event-log"></div>
+    </div>
+
+</div>
+
+<script>
+    // ─── Socket.IO Connection ───────────────────────────────────────────
+    const socket = io('http://localhost:3000');
+
+    // ─── Local State (kept in sync by server via stateSync) ────────────
+    let store = { sessions: [], racers: [] };
+    let selectedSessionId = null;
+    let selectedRacerId   = null;
+    let timerInterval     = null;
+    let timerRemaining    = 0;
+    let timerTotal        = 0;
+    let timerRunning      = false;
+    let lapStartTimes     = {};
+    let sessionsManagedToday = 0;
+    let flagTimeout       = null;
+
+    // ─── Socket Events ──────────────────────────────────────────────────
+
+    socket.on('connect', () => {
+      document.getElementById('conn-dot').classList.add('connected');
+      document.getElementById('conn-label').textContent = 'CONNECTED';
+      logEvent('Connected to server', 'sync');
+    });
+
+    socket.on('disconnect', () => {
+      document.getElementById('conn-dot').classList.remove('connected');
+      document.getElementById('conn-label').textContent = 'DISCONNECTED';
+      logEvent('Lost connection to server', 'stop');
+    });
+
+    // Server pushes full state whenever anything changes
+    socket.on('stateSync', (serverStore) => {
+      const wasActive = store.sessions.find(s => s.id === selectedSessionId)?.status;
+      store = serverStore;
+
+      // If selected session just became active, start the local timer
+      const nowSelected = store.sessions.find(s => s.id === selectedSessionId);
+      if (nowSelected) {
+        if (nowSelected.status === 'active' && wasActive !== 'active') {
+          const elapsed = nowSelected.startTime ? Math.floor((Date.now() - nowSelected.startTime) / 1000) : 0;
+          startTimer(nowSelected.duration, elapsed);
+        }
+        if (nowSelected.status === 'paused' && timerRunning) {
+          timerRunning = false;
+        }
+        if (nowSelected.status === 'finished') {
+          timerRunning = false;
+          clearInterval(timerInterval);
+          document.getElementById('race-timer').textContent = '--:--';
+          document.getElementById('race-timer').className = '';
+          document.getElementById('progress-fill').style.width = '0%';
+        }
+      }
+
+      renderSessions();
+      renderLeaderboard();
+      renderRacerChips();
+      updateControlButtons();
+    });
+
+    // Server broadcasts flag events to all clients
+    socket.on('flagEvent', ({ text, color }) => {
+      showFlagBanner(text, color);
+    });
+
+    // ─── Clock ──────────────────────────────────────────────────────────
+    function updateClock() {
+      document.getElementById('clock').textContent = new Date().toLocaleTimeString();
+    }
+    updateClock();
+    setInterval(updateClock, 1000);
+
+    // ─── Logging ────────────────────────────────────────────────────────
+    function logEvent(msg, type = 'info') {
+      const log = document.getElementById('event-log');
+      const entry = document.createElement('div');
+      entry.className = `log-entry ev-${type}`;
+      entry.innerHTML = `<div class="log-time">${new Date().toLocaleTimeString()}</div><div class="log-msg">${msg}</div>`;
+      log.prepend(entry);
+    }
+
+    // ─── Render Sessions ────────────────────────────────────────────────
+    function renderSessions() {
+      const el = document.getElementById('sessions-list');
+      if (store.sessions.length === 0) {
+        el.innerHTML = '<div class="no-session">NO SESSIONS IN QUEUE<br>Create sessions from Front Desk</div>';
+        return;
+      }
+      el.innerHTML = store.sessions.map(s => {
+        const racerNames = s.racers.map(id => {
+          const r = store.racers.find(x => x.id === id);
+          return r ? (r.name.split(' ')[1] || r.name) : id;
+        }).join(', ');
+        const selected    = s.id === selectedSessionId ? 'selected' : '';
+        const activeClass = s.status === 'active' ? 'active-session' : '';
+        const badge       = `<span class="status-badge badge-${s.status}">${s.status.toUpperCase()}</span>`;
+        return `
+          <div class="session-card ${selected} ${activeClass}" onclick="selectSession('${s.id}')">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+              <span class="session-id">${s.id}</span>${badge}
+            </div>
+            <div class="session-meta">${s.duration}MIN · ${s.racers.length} RACERS</div>
+            <div class="session-meta" style="margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:260px">${racerNames}</div>
+          </div>`;
+      }).join('');
+    }
+
+    // ─── Select Session ─────────────────────────────────────────────────
+    function selectSession(id) {
+      selectedSessionId = id;
+      selectedRacerId   = null;
+      renderSessions();
+      renderLeaderboard();
+      renderRacerChips();
+      updateControlButtons();
+
+      // Sync timer with server state
+      const s = getSelected();
+      if (s && s.status === 'active' && s.startTime) {
+        const elapsed = Math.floor((Date.now() - s.startTime) / 1000);
+        startTimer(s.duration, elapsed);
+      }
+    }
+
+    function getSelected() {
+      return store.sessions.find(s => s.id === selectedSessionId);
+    }
+
+    // ─── Leaderboard ────────────────────────────────────────────────────
+    function renderLeaderboard() {
+      const lb = document.getElementById('leaderboard');
+      const s  = getSelected();
+      if (!s) {
+        lb.innerHTML = '<div class="no-session" style="margin-top:20px">SELECT A SESSION TO VIEW LEADERBOARD</div>';
+        return;
+      }
+      const racers = s.racers.map(id => store.racers.find(x => x.id === id)).filter(Boolean);
+      const sorted = [...racers].sort((a, b) => {
+        if (a.laps !== b.laps) return b.laps - a.laps;
+        if (a.bestTime && b.bestTime) return a.bestTime - b.bestTime;
+        if (a.bestTime) return -1;
+        if (b.bestTime) return 1;
+        return 0;
+      });
+      lb.innerHTML = sorted.map((r, i) => {
+        const posClass = i === 0 ? 'p1' : i === 1 ? 'p2' : i === 2 ? 'p3' : '';
+        const best = r.bestTime ? formatLapTime(r.bestTime) : '--:--.--';
+        const last = r.lastTime ? formatLapTime(r.lastTime) : '--:--.--';
+        return `
+          <div class="lb-row">
+            <div class="lb-pos ${posClass}">${i + 1}</div>
+            <div class="lb-kart" style="background:${r.kart}"></div>
+            <div class="lb-name">${r.name}</div>
+            <div class="lb-laps">${r.laps} LAPS</div>
+            <div class="lb-best">${best}</div>
+            <div class="lb-last">${last}</div>
+          </div>`;
+      }).join('');
+    }
+
+    function formatLapTime(ms) {
+      const m  = Math.floor(ms / 60000);
+      const s  = Math.floor((ms % 60000) / 1000);
+      const cs = Math.floor((ms % 1000) / 10);
+      return `${m}:${String(s).padStart(2, '0')}.${String(cs).padStart(2, '0')}`;
+    }
+
+    // ─── Racer Chips ────────────────────────────────────────────────────
+    function renderRacerChips() {
+      const wrap = document.getElementById('racer-chips');
+      const s    = getSelected();
+      if (!s) { wrap.innerHTML = ''; return; }
+      wrap.innerHTML = s.racers.map(id => {
+        const r   = store.racers.find(x => x.id === id);
+        if (!r) return '';
+        const sel = selectedRacerId === id ? 'selected' : '';
+        return `<div class="racer-chip ${sel}" onclick="selectRacer('${id}')">
+          <div class="chip-dot" style="background:${r.kart}"></div>
+          <span>${r.name.split(' ')[1] || r.name}</span>
+        </div>`;
+      }).join('');
+    }
+
+    function selectRacer(id) {
+      selectedRacerId = selectedRacerId === id ? null : id;
+      renderRacerChips();
+      updateControlButtons();
+    }
+
+    // ─── Race Timer (local countdown synced to server startTime) ────────
+    function startTimer(durationMinutes, elapsedSeconds = 0) {
+      timerTotal     = durationMinutes * 60;
+      timerRemaining = Math.max(0, timerTotal - elapsedSeconds);
+      timerRunning   = true;
+      renderTimer();
+      if (timerInterval) clearInterval(timerInterval);
+      timerInterval = setInterval(() => {
+        if (!timerRunning) return;
+        timerRemaining--;
+        renderTimer();
+        if (timerRemaining <= 0) {
+          timerRunning = false;
+          clearInterval(timerInterval);
+          logEvent('Session time expired', 'flag');
+        }
+      }, 1000);
+    }
+
+    function renderTimer() {
+      const el   = document.getElementById('race-timer');
+      const fill = document.getElementById('progress-fill');
+      const m    = Math.floor(timerRemaining / 60);
+      const s    = timerRemaining % 60;
+      el.textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+      el.className   = timerRemaining <= 30 ? 'critical' : timerRunning ? '' : 'paused';
+      const pct      = timerTotal > 0 ? (timerRemaining / timerTotal) * 100 : 100;
+      fill.style.width      = pct + '%';
+      fill.style.background = timerRemaining <= 30 ? 'var(--red)' : timerRemaining <= 120 ? 'var(--orange)' : 'var(--green)';
+    }
+
+    // ─── Control Buttons ────────────────────────────────────────────────
+    function updateControlButtons() {
+      const s      = getSelected();
+      const status = s ? s.status : null;
+      document.getElementById('btn-start').disabled   = !(status === 'queued' || status === 'paused');
+      document.getElementById('btn-pause').disabled   = !(status === 'active');
+      document.getElementById('btn-stop').disabled    = !(status === 'active' || status === 'paused');
+      document.getElementById('btn-lap').disabled     = !(status === 'active' && selectedRacerId);
+      document.getElementById('btn-penalty').disabled = !(status === 'active' && selectedRacerId);
+    }
+
+    // ─── Control Actions — all emit to server now ────────────────────────
+
+    function controlStart() {
+      const s = getSelected();
+      if (!s) return;
+      socket.emit('startSession', s.id); // 👈 tell server
+      const action = s.status === 'paused' ? 'RESUMED' : 'STARTED';
+      logEvent(`▶ Session ${s.id} ${action} — ${s.duration}min`, 'start');
+      if (s.status === 'queued') {
+        sessionsManagedToday++;
+        document.getElementById('lap-counter').textContent = `${sessionsManagedToday} SESSIONS MANAGED TODAY`;
+      }
+    }
+
+    function controlPause() {
+      const s = getSelected();
+      if (!s) return;
+      socket.emit('pauseSession', s.id); // 👈 tell server
+      logEvent(`⏸ Session ${s.id} PAUSED`, 'pause');
+    }
+
+    function controlStop() {
+      const s = getSelected();
+      if (!s) return;
+      socket.emit('endSession', s.id); // 👈 tell server
+      logEvent(`■ Session ${s.id} ENDED`, 'stop');
+    }
+
+    function controlLap() {
+      const s = getSelected();
+      if (!s || !selectedRacerId) return;
+      const racer = store.racers.find(r => r.id === selectedRacerId);
+      if (!racer) return;
+
+      const now    = Date.now();
+      const last   = lapStartTimes[selectedRacerId];
+      const lapMs  = last ? now - last : null;
+      lapStartTimes[selectedRacerId] = now;
+
+      if (lapMs) {
+        socket.emit('recordLap', { racerId: selectedRacerId, lapMs }); // 👈 tell server
+        const isNewBest = !racer.bestTime || lapMs < racer.bestTime;
+        logEvent(`◯ ${racer.name} — LAP ${racer.laps + 1} · ${formatLapTime(lapMs)}${isNewBest ? ' · NEW BEST' : ''}`, 'lap');
+      } else {
+        logEvent(`◯ ${racer.name} — LAP TIMER STARTED`, 'lap');
+      }
+    }
+
+    function controlPenalty() {
+      const s = getSelected();
+      if (!s || !selectedRacerId) return;
+      const racer = store.racers.find(r => r.id === selectedRacerId);
+      if (!racer) return;
+      socket.emit('applyPenalty', selectedRacerId); // 👈 tell server
+      logEvent(`⚑ PENALTY: ${racer.name} +5 seconds`, 'penalty');
+    }
+
+    function controlFlag(text, color) {
+      socket.emit('showFlag', { text, color }); // 👈 broadcast to ALL clients via server
+      logEvent(text, 'flag');
+    }
+
+    // ─── Flag Banner (triggered by server broadcast) ─────────────────────
+    function showFlagBanner(text, color) {
+      const banner = document.getElementById('flag-banner');
+      banner.textContent    = text;
+      banner.style.background = color;
+      banner.style.color    = (color === '#fff' || color === '#FFD60A') ? '#000' : '#fff';
+      banner.classList.add('active');
+      if (flagTimeout) clearTimeout(flagTimeout);
+      flagTimeout = setTimeout(() => banner.classList.remove('active'), 4000);
+    }
+
+    // ─── Init ────────────────────────────────────────────────────────────
+    renderSessions();
+    renderLeaderboard();
+    updateControlButtons();
+</script>
+</body>
+</html>
