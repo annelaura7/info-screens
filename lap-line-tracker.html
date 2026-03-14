@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lap-line Tracker | Beachside Racetrack</title>
+
+    <script src="/socket.io/socket.io.js"></script>
+
+    <style>
+        /* BASE STYLES */
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            background-color: #1a1a1a;
+            /* Dark background for better outdoor visibility */
+            color: white;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* LOGIN SECTION */
+        #auth-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            text-align: center;
+        }
+
+        .login-card {
+            background: #333;
+            padding: 40px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+        }
+
+        input {
+            padding: 15px;
+            font-size: 1.2rem;
+            border-radius: 8px;
+            border: none;
+            margin-bottom: 20px;
+            width: 250px;
+        }
+
+        .login-btn {
+            padding: 15px 30px;
+            font-size: 1.2rem;
+            background-color: #28a745;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        /* TRACKER SECTION */
+        #tracker-section {
+            display: none;
+            /* Hidden until login */
+            flex-direction: column;
+            height: 100%;
+        }
+
+        header {
+            padding: 20px;
+            background-color: #333;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .status-badge {
+            padding: 5px 15px;
+            border-radius: 20px;
+            background: #555;
+            font-size: 0.9rem;
+        }
+
+        /* THE GRID - This makes buttons huge and responsive */
+        #button-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            padding: 20px;
+            flex-grow: 1;
+        }
+
+        .car-button {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 15px;
+            font-size: 4rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.1s, background-color 0.2s;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .car-button span {
+            font-size: 1rem;
+            text-transform: uppercase;
+            opacity: 0.8;
+        }
+
+        .car-button:active {
+            transform: scale(0.92);
+            background-color: #0056b3;
+        }
+
+        .car-button:disabled {
+            background-color: #444;
+            color: #777;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* Alert for session end */
+        #session-msg {
+            display: none;
+            background: #ffc107;
+            color: black;
+            text-align: center;
+            padding: 10px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="auth-section">
+        <div class="login-card">
+            <h1>Lap-line Observer</h1>
+            <p>Please enter Access Key to start tracking</p>
+            <input type="password" id="access-key" placeholder="••••••••">
+            <br>
+            <button class="login-btn" onclick="attemptLogin()">Unlock Interface</button>
+            <p id="error-msg" style="color: #ff6b6b; margin-top: 15px;"></p>
+        </div>
+    </div>
+
+    <div id="tracker-section">
+        <header>
+            <h2>Beachside Lap-Tracker</h2>
+            <div id="status" class="status-badge">Connecting...</div>
+        </header>
+
+        <div id="session-msg">SESSION ENDED - BUTTONS DISABLED</div>
+
+        <div id="button-container">
+            <button class="car-button" onclick="recordLap(1)"><span>Car</span>1</button>
+            <button class="car-button" onclick="recordLap(2)"><span>Car</span>2</button>
+            <button class="car-button" onclick="recordLap(3)"><span>Car</span>3</button>
+            <button class="car-button" onclick="recordLap(4)"><span>Car</span>4</button>
+            <button class="car-button" onclick="recordLap(5)"><span>Car</span>5</button>
+            <button class="car-button" onclick="recordLap(6)"><span>Car</span>6</button>
+            <button class="car-button" onclick="recordLap(7)"><span>Car</span>7</button>
+            <button class="car-button" onclick="recordLap(8)"><span>Car</span>8</button>
+        </div>
+    </div>
+
+    <script>
+        let socket;
+        const authSection = document.getElementById('auth-section');
+        const trackerSection = document.getElementById('tracker-section');
+        const errorMsg = document.getElementById('error-msg');
+
+        function attemptLogin() {
+            const key = document.getElementById('access-key').value;
+
+            // In a real app, we send the key to the server to validate
+            // For now, we simulate the logic. 
+            // Student 1 will provide the real Socket.IO authentication logic.
+
+            console.log("Attempting login with key...");
+
+            // Connect to the server
+            socket = io({
+                auth: { token: key }
+            });
+
+            // Handle successful connection
+            socket.on("connect", () => {
+                authSection.style.display = 'none';
+                trackerSection.style.display = 'flex';
+                document.getElementById('status').innerText = "Connected";
+            });
+
+            // Handle login failure (Wait 500ms as per requirements)
+            socket.on("connect_error", (err) => {
+                setTimeout(() => {
+                    errorMsg.innerText = "Invalid Access Key. Please try again.";
+                }, 500);
+            });
+
+            // Listen for the "End Session" command from Safety Official (Student 2)
+            socket.on("session_ended", () => {
+                const buttons = document.querySelectorAll('.car-button');
+                buttons.forEach(btn => btn.disabled = true);
+                document.getElementById('session-msg').style.display = 'block';
+                document.getElementById('status').innerText = "Session Finished";
+            });
+        }
+
+        function recordLap(carNumber) {
+            console.log("Car " + carNumber + " crossed the line!");
+
+            // "Shout" to the server that a lap was completed
+            if (socket) {
+                socket.emit("lap_crossed", carNumber);
+            }
+        }
+    </script>
+</body>
+
+</html>
