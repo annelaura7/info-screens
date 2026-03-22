@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Demo Control</title>
+    <link rel="stylesheet" href="/assets/styles/base.css" />
+    <style>
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.6rem;
+      }
+      .actions button,
+      .lap-form button {
+        border: 1px solid rgba(180, 226, 255, 0.38);
+        border-radius: 10px;
+        background: rgba(9, 20, 35, 0.9);
+        color: var(--text);
+        padding: 0.6rem 0.8rem;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      .actions button:hover,
+      .lap-form button:hover {
+        border-color: var(--accent);
+      }
+      .lap-form {
+        margin-top: 0.7rem;
+        display: flex;
+        gap: 0.5rem;
+        flex-wrap: wrap;
+      }
+      .lap-form input {
+        border: 1px solid rgba(180, 226, 255, 0.28);
+        border-radius: 8px;
+        background: rgba(7, 17, 29, 0.85);
+        color: var(--text);
+        padding: 0.55rem 0.7rem;
+      }
+      pre {
+        margin: 0;
+        overflow: auto;
+        font-size: 0.84rem;
+        line-height: 1.42;
+        background: rgba(5, 13, 22, 0.9);
+        border: 1px solid rgba(179, 227, 255, 0.2);
+        border-radius: 12px;
+        padding: 0.9rem;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="screen-wrap">
+      <section class="panel" style="padding: 1rem 1.2rem">
+        <h1 class="title">Demo Control</h1>
+        <p class="muted">Use this page only for local testing of public display behavior.</p>
+        <div class="actions">
+          <button data-action="seed">Reset Demo Data</button>
+          <button data-action="start">Start Race</button>
+          <button data-action="finish">Finish Race</button>
+          <button data-action="end-session">End Session</button>
+          <button data-mode="safe">Mode Safe</button>
+          <button data-mode="hazard">Mode Hazard</button>
+          <button data-mode="danger">Mode Danger</button>
+        </div>
+        <form id="lapForm" class="lap-form">
+          <input id="carInput" type="number" min="1" max="99" placeholder="Car #" required />
+          <input id="lapInput" type="number" min="1000" step="1" placeholder="Lap ms (e.g. 63452)" required />
+          <button type="submit">Send Lap</button>
+        </form>
+      </section>
+      <section class="panel" style="margin-top: 1rem; padding: 1rem 1.2rem">
+        <h2 style="margin: 0 0 0.7rem">Current public state</h2>
+        <pre id="stateDump">{}</pre>
+      </section>
+    </main>
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="/assets/js/socket-state.js"></script>
+    <script src="/assets/js/demo-control.js"></script>
+  </body>
+</html>

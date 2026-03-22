@@ -1,0 +1,14 @@
+{
+  "name": "student4-public-displays",
+  "version": "1.0.0",
+  "description": "Student 4 public display interfaces for racetrack info-screens.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js --dev"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "socket.io": "^4.8.1"
+  }
+}
