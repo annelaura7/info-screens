@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Socket Test</title>
+</head>
+
+<body>
+    <button onclick="createSession()">Create Session</button>
+    <button onclick="addDriver()">Add Driver</button>
+    <button onclick="startRace()">Start Race</button>
+    <button onclick="sendLap()">Lap Car 1</button>
+
+    <script>
+        function createSession() {
+            socket.emit("create_session")
+        }
+
+        function addDriver() {
+            const state = window.lastState
+            if (!state || state.sessions.length === 0) return
+
+            const sessionId = state.sessions[0].id
+            socket.emit("add_driver", { sessionId, name: "Driver " + Math.random() })
+        }
+
+        function startRace() {
+            socket.emit("start_race")
+        }
+
+        function sendLap() {
+            console.log("CLICK LAP BUTTON")
+            console.log("EMITTING EVENT NOW")
+            socket.emit("lap_crossed", 1)
+        }
+    </script>
+
+    <h1>Socket.IO Test</h1>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        const socket = io()
+
+        socket.on("connect", () => {
+            console.log("✅ Connected to server")
+        })
+
+        socket.on("disconnect", () => {
+            console.log("❌ Disconnected")
+        })
+
+        // test receiving messages
+        socket.on("state_update", data => {
+            console.log("STATE:", data)
+            window.lastState = data
+        })
+
+        socket.on("timer_update", t => {
+            console.log("TIMER:", t)
+        })
+
+        socket.on("leaderboard_update", d => {
+            console.log("LEADERBOARD:", d)
+        })
+
+        // send test event after 2 sec
+        setTimeout(() => {
+            console.log("Sending create_session...")
+            socket.emit("create_session")
+        }, 2000)
+
+    </script>
+
+</body>
+
+</html>

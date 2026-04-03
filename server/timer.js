@@ -8,11 +8,19 @@ function startTimer(io, state) {
 
     interval = setInterval(() => {
 
+        if (!state.raceRunning) {
+            clearInterval(interval)
+            return
+        }
+
         state.timer--
 
         io.emit("timer_update", state.timer)
 
         if (state.timer <= 0) {
+            state.raceRunning = false
+            state.raceMode = "finish"
+
             io.emit("race_finished")
             clearInterval(interval)
         }

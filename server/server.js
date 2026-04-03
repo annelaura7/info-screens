@@ -3,6 +3,7 @@ require("dotenv").config()
 const express = require("express")
 const http = require("http")
 const { Server } = require("socket.io")
+const path = require("path")
 
 const socketHandlers = require("./socketHandlers")
 
@@ -26,12 +27,12 @@ const io = new Server(server, {
     }
 })
 
-app.use(express.static("public"))
+app.use(express.static(path.join(__dirname, "../public")))
 
 socketHandlers(io)
 
 const PORT = 3000
 
 server.listen(PORT, () => {
-    console.log(`Server running on port ${PORT}`)
+    console.log(`Server runing on port ${PORT}`)
 })

@@ -20,9 +20,7 @@ function createSession() {
 }
 
 function addDriver(sessionId, name) {
-
     const session = state.sessions.find(s => s.id === sessionId)
-
     if (!session) return
 
     const carNumber = session.drivers.length + 1
@@ -36,8 +34,30 @@ function addDriver(sessionId, name) {
     })
 }
 
+function getCurrentSession() {
+    return state.sessions[state.currentSessionIndex]
+}
+
+function startRace() {
+    state.currentSessionIndex++
+
+    const session = getCurrentSession()
+    if (!session) return
+
+    state.raceRunning = true
+    state.raceMode = "safe"
+
+    session.drivers.forEach(d => {
+        d.laps = 0
+        d.fastestLap = null
+        d.lastLapStart = Date.now()
+    })
+}
+
 module.exports = {
     getState,
     createSession,
-    addDriver
+    addDriver,
+    startRace,
+    getCurrentSession
 }
