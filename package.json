@@ -4,8 +4,7 @@
   "description": "Näidis README test 1",
   "main": "index.js",
   "scripts": {
-    "start": "node server/server.js",
-    "dev": "node server/server.js"
+    "start": "node server/server.js"
   },
   "repository": {
     "type": "git",
