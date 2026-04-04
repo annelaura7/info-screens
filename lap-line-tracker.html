@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lap-line Tracker | Beachside Racetrack</title>
+
+    <link rel="stylesheet" href="style.css">
+
+    <script src="/socket.io/socket.io.js"></script>
+</head>
+
+<body>
+
+    <div id="auth-section">
+        <div class="login-card">
+            <h1>Observer Login</h1>
+            <p>Enter access key to start tracking laps</p>
+            <input type="password" id="access-key" placeholder="••••••••">
+            <br>
+            <button class="login-btn" onclick="attemptLogin()">Unlock Interface</button>
+            <p id="error-msg"></p>
+        </div>
+    </div>
+
+    <div id="tracker-section" style="display: none;">
+        <header>
+            <h2>Live Lap Tracker</h2>
+            <div id="status-badge">Connected</div>
+        </header>
+
+        <div id="button-container">
+            <button class="car-button" onclick="recordLap(1)"><span>Car</span>1</button>
+            <button class="car-button" onclick="recordLap(2)"><span>Car</span>2</button>
+            <button class="car-button" onclick="recordLap(3)"><span>Car</span>3</button>
+            <button class="car-button" onclick="recordLap(4)"><span>Car</span>4</button>
+            <button class="car-button" onclick="recordLap(5)"><span>Car</span>5</button>
+            <button class="car-button" onclick="recordLap(6)"><span>Car</span>6</button>
+            <button class="car-button" onclick="recordLap(7)"><span>Car</span>7</button>
+            <button class="car-button" onclick="recordLap(8)"><span>Car</span>8</button>
+        </div>
+    </div>
+
+    <script src="tracker.js"></script>
+</body>
+
+</html>

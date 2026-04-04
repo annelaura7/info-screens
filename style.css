@@ -1,0 +1,92 @@
+/* style.css - Layout and Design */
+
+body {
+    font-family: sans-serif;
+    margin: 0;
+    background-color: #1a1a1a;
+    color: white;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    overflow: hidden;
+}
+
+/* Auth Section Styling */
+#auth-section {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100%;
+    text-align: center;
+}
+
+.login-card {
+    background: #333;
+    padding: 2rem;
+    border-radius: 15px;
+}
+
+input {
+    padding: 15px;
+    font-size: 1.2rem;
+    margin: 10px 0;
+    border-radius: 5px;
+    border: none;
+}
+
+.login-btn {
+    padding: 15px 30px;
+    background-color: #28a745;
+    color: white;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 1.1rem;
+}
+
+/* Grid for the 8 Buttons */
+#button-container {
+    display: grid;
+    /* This makes buttons huge and responsive */
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 15px;
+    padding: 20px;
+    flex-grow: 1;
+}
+
+.car-button {
+    background-color: #007bff;
+    color: white;
+    border: none;
+    border-radius: 15px;
+    font-size: 4rem;
+    font-weight: bold;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+.car-button span {
+    font-size: 1rem;
+    opacity: 0.7;
+}
+
+.car-button:active {
+    transform: scale(0.95);
+    background-color: #0056b3;
+}
+
+/* Visually disabled state */
+.car-button:disabled {
+    background-color: #444;
+    color: #777;
+    cursor: not-allowed;
+    opacity: 0.5;
+}
+
+#error-msg {
+    margin-top: 15px;
+    font-weight: bold;
+}
