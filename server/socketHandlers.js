@@ -1,4 +1,5 @@
 console.log("🔥 socketHandlers loaded")
+
 const raceManager = require("./raceManager")
 const { startTimer } = require("./timer")
 
@@ -8,7 +9,24 @@ module.exports = function socketHandlers(io) {
 
         console.log("Client connected")
 
-        // --- Receptionist ---
+        // 🔥 Send initial state (important for UI)
+        const session = raceManager.getCurrentSession()
+        if (session) {
+            const initialLeaderboard = session.drivers.map((d, index) => ({
+                id: d.car,
+                name: d.name || `Car ${d.car}`,
+                laps: d.laps || 0,
+                fastestLap: d.fastestLap || null,
+                position: index + 1
+            }))
+            socket.emit("leaderboard_update", initialLeaderboard)
+        } else {
+            socket.emit("leaderboard_update", [])
+        }
+
+        // -------------------------------
+        // 👤 Receptionist
+        // -------------------------------
 
         socket.on("create_session", () => {
             raceManager.createSession()
@@ -20,7 +38,9 @@ module.exports = function socketHandlers(io) {
             io.emit("state_update", raceManager.getState())
         })
 
-        // --- Safety Official ---
+        // -------------------------------
+        // 🚦 Safety Official
+        // -------------------------------
 
         socket.on("start_race", () => {
 
@@ -28,6 +48,7 @@ module.exports = function socketHandlers(io) {
 
             const state = raceManager.getState()
 
+            // Start timer
             startTimer(io, state)
 
             io.emit("race_started", state)
@@ -44,9 +65,11 @@ module.exports = function socketHandlers(io) {
             io.emit("race_mode_changed", mode)
         })
 
-        // --- Lap Observer ---
+        // -------------------------------
+        // 🏁 Lap Observer
+        // -------------------------------
 
-        socket.on("lap_crossed", (carNumber) => {
+        socket.on("lap", (carNumber) => {
 
             console.log("LAP EVENT RECEIVED:", carNumber)
 
@@ -60,6 +83,7 @@ module.exports = function socketHandlers(io) {
 
             const now = Date.now()
 
+            // Calculate lap time
             if (driver.lastLapStart) {
                 const lapTime = now - driver.lastLapStart
 
@@ -68,10 +92,31 @@ module.exports = function socketHandlers(io) {
                 }
             }
 
-            driver.laps++
+            driver.laps = (driver.laps || 0) + 1
             driver.lastLapStart = now
 
-            io.emit("leaderboard_update", session.drivers)
+            // 🔥 Sort leaderboard (by laps desc)
+            session.drivers.sort((a, b) => b.laps - a.laps)
+
+            // 🔥 Transform data for frontend
+            const leaderboard = session.drivers.map((d, index) => ({
+                id: d.car,
+                name: d.name || `Car ${d.car}`,
+                laps: d.laps,
+                fastestLap: d.fastestLap,
+                position: index + 1
+            }))
+
+            // 🔥 Broadcast update
+            io.emit("leaderboard_update", leaderboard)
+        })
+
+        // -------------------------------
+        // 🔌 Disconnect
+        // -------------------------------
+
+        socket.on("disconnect", () => {
+            console.log("Client disconnected")
         })
 
     })

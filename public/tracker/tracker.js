@@ -45,13 +45,10 @@ function attemptLogin() {
     });
 }
 
-/**
- * Sends a message to the server that a car has crossed the line.
- * @param {number} carNumber - The number of the car to increment.
- */
+
 function recordLap(carNumber) {
     if (socket && socket.connected) {
-        socket.emit("lap_crossed", carNumber);
+        socket.emit("lap", carNumber);
         console.log("Lap sent for Car " + carNumber);
     }
 }

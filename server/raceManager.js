@@ -17,6 +17,9 @@ function createSession() {
     }
 
     state.sessions.push(session)
+
+    // 🔥 FIX: set current session
+    state.currentSessionIndex = state.sessions.length - 1
 }
 
 function addDriver(sessionId, name) {
@@ -35,17 +38,18 @@ function addDriver(sessionId, name) {
 }
 
 function getCurrentSession() {
+    if (state.currentSessionIndex < 0) return null
     return state.sessions[state.currentSessionIndex]
 }
 
 function startRace() {
-    state.currentSessionIndex++
 
     const session = getCurrentSession()
     if (!session) return
 
     state.raceRunning = true
     state.raceMode = "safe"
+    state.timer = 0
 
     session.drivers.forEach(d => {
         d.laps = 0
