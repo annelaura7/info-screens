@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Public Displays</title>
+    <link rel="stylesheet" href="/assets/styles/base.css" />
+    <style>
+      .home {
+        max-width: 980px;
+        margin: 0 auto;
+      }
+      .links {
+        margin-top: 1rem;
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 0.8rem;
+      }
+      .links a {
+        text-decoration: none;
+        color: var(--text);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 0.9rem;
+        background: rgba(17, 32, 49, 0.75);
+        font-weight: 600;
+      }
+      .links a:hover {
+        border-color: var(--accent);
+      }
+    </style>
+  </head>
+  <body>
+    <main class="screen-wrap home">
+      <h1 class="title">Student 4: Public Displays</h1>
+      <p class="muted">Open each first-level route in a separate browser screen.</p>
+      <div class="links">
+        <a href="/leader-board">/leader-board</a>
+        <a href="/next-race">/next-race</a>
+        <a href="/race-countdown">/race-countdown</a>
+        <a href="/race-flags">/race-flags</a>
+        <a href="/demo-control">/demo-control</a>
+      </div>
+    </main>
+  </body>
+</html>

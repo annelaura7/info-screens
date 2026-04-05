@@ -1,0 +1,135 @@
+@import url("https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Sans:wght@400;500;700&display=swap");
+
+:root {
+  --bg-1: #081420;
+  --bg-2: #0d2a3d;
+  --panel: rgba(8, 22, 35, 0.76);
+  --line: rgba(148, 205, 255, 0.28);
+  --accent: #ff8a00;
+  --accent-soft: #ffd280;
+  --text: #eaf6ff;
+  --muted: #9bb3c4;
+  --ok: #19bb5f;
+  --warn: #f7d100;
+  --danger: #f03838;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+  font-family: "IBM Plex Sans", "Segoe UI", sans-serif;
+  color: var(--text);
+  background: radial-gradient(circle at 20% 10%, #17486a 0%, var(--bg-1) 35%) fixed;
+}
+
+.screen-wrap {
+  min-height: 100vh;
+  padding: clamp(1rem, 2vw, 2rem);
+}
+
+.panel {
+  border: 1px solid var(--line);
+  background: var(--panel);
+  border-radius: 18px;
+  backdrop-filter: blur(6px);
+  box-shadow: 0 20px 35px rgba(2, 8, 14, 0.45);
+}
+
+.title {
+  margin: 0;
+  font-family: "Bebas Neue", Impact, sans-serif;
+  font-size: clamp(2rem, 3.4vw, 4rem);
+  letter-spacing: 0.05em;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 0.35rem 0.8rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--accent-soft);
+}
+
+.toolbar {
+  position: fixed;
+  top: 1rem;
+  right: 1rem;
+  z-index: 12;
+}
+
+.fullscreen-btn {
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(7, 16, 26, 0.9);
+  color: var(--text);
+  font-size: 0.9rem;
+  font-weight: 700;
+  padding: 0.55rem 0.9rem;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: transform 150ms ease, background 150ms ease;
+}
+
+.fullscreen-btn:hover {
+  transform: translateY(-1px);
+  background: rgba(24, 38, 57, 0.92);
+}
+
+.grid-2 {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (max-width: 840px) {
+  .grid-2 {
+    grid-template-columns: 1fr;
+  }
+}
+
+.mode-safe {
+  color: var(--ok);
+}
+
+.mode-hazard {
+  color: var(--warn);
+}
+
+.mode-danger {
+  color: var(--danger);
+}
+
+.mode-finish {
+  color: #f2f2f2;
+}
+
+.status-offline {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 1rem;
+  border: 1px solid rgba(255, 97, 97, 0.44);
+  background: rgba(49, 8, 8, 0.9);
+  color: #ffb8b8;
+  border-radius: 9px;
+  padding: 0.5rem 0.9rem;
+  display: none;
+}
+
+body.offline .status-offline {
+  display: block;
+}

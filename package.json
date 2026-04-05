@@ -1,8 +1,8 @@
 {
   "name": "info-screens",
   "version": "1.0.0",
-  "description": "Näidis README test 1",
-  "main": "index.js",
+  "description": "Racetrack info-screens system (merged students 1-4)",
+  "main": "server/server.js",
   "scripts": {
     "start": "node server/server.js"
   },
@@ -17,7 +17,7 @@
   "dependencies": {
     "cors": "^2.8.6",
     "dotenv": "^17.3.1",
-    "express": "^5.2.1",
+    "express": "^4.21.2",
     "socket.io": "^4.8.3"
   }
 }
