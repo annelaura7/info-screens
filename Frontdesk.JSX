@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { io } from "socket.io-client";
 
 // ─── Socket.IO Connection (replaces local store) ───
-const socket = io("http://localhost:3000");
+const socket = io(process.env.REACT_APP_API_URL);
 
 const CATEGORIES = ["Junior", "Amateur", "Pro", "VIP"];
 const KART_COLORS = ["#FF3B30","#FF9500","#FFCC00","#34C759","#00C7BE","#30B0C7","#32ADE6","#0A84FF","#5E5CE6","#BF5AF2"];
@@ -14,8 +14,6 @@ export default function FrontDesk() {
   const [tab, setTab] = useState("register");
   const [racers, setRacers] = useState([]);
   const [sessions, setSessions] = useState([]);
-  const [nextRacerId, setNextRacerId] = useState(1);
-  const [nextSessionId, setNextSessionId] = useState(1);
   const [form, setForm] = useState({ name: "", age: "", category: "Amateur", kart: "" });
   const [sessionForm, setSessionForm] = useState({ duration: 15, assignedRacers: [] });
   const [search, setSearch] = useState("");
@@ -23,30 +21,43 @@ export default function FrontDesk() {
   const [connected, setConnected] = useState(false);
   const [tick, setTick] = useState(0);
 
-  useEffect(() => {
-    // ─── Socket.IO Events ───
+useEffect(() => {
+  const interval = setInterval(() => {
+    setTick(t => t + 1);
+  }, 1000);
 
-    // Server sends full state whenever anything changes
-    socket.on("stateSync", (store) => {
-      setRacers([...store.racers]);
-      setSessions([...store.sessions]);
-      setNextRacerId(store.nextRacerId);
-      setNextSessionId(store.nextSessionId);
-    });
+  return () => clearInterval(interval);
+}, []);
+   
+   useEffect(() => {
+  // Connection status
+  socket.on("connect", () => setConnected(true));
+  socket.on("disconnect", () => setConnected(false));
 
-    socket.on("connect", () => setConnected(true));
-    socket.on("disconnect", () => setConnected(false));
+  // Initial data from server
+  socket.on("init", ({ racers, sessions }) => {
+    setRacers(racers);
+    setSessions(sessions);
+  });
 
-    // Clock tick
-    const interval = setInterval(() => setTick(t => t + 1), 1000);
+  // Live updates
+  socket.on("racersUpdated", (updatedRacers) => {
+    setRacers(updatedRacers);
+  });
 
-    return () => {
-      socket.off("stateSync");
-      socket.off("connect");
-      socket.off("disconnect");
-      clearInterval(interval);
-    };
-  }, []);
+  socket.on("sessionsUpdated", (updatedSessions) => {
+    setSessions(updatedSessions);
+  });
+
+  // Cleanup (VERY important)
+  return () => {
+    socket.off("connect");
+    socket.off("disconnect");
+    socket.off("init");
+    socket.off("racersUpdated");
+    socket.off("sessionsUpdated");
+  };
+}, []);
 
   const showFlash = (msg, type = "success") => {
     setFlash({ msg, type });
@@ -54,47 +65,40 @@ export default function FrontDesk() {
   };
 
   // ─── Register Racer — emit to server instead of local store ───
-  const registerRacer = () => {
-    if (!form.name.trim() || !form.age) return showFlash("Name and age required.", "error");
-    const age = parseInt(form.age);
-    if (age < 6 || age > 80) return showFlash("Age must be between 6–80.", "error");
+const registerRacer = () => {
+  if (!form.name.trim() || !form.age)
+    return showFlash("Name and age required.", "error");
 
-    const racer = {
-      id: generateId("RCR", nextRacerId),
-      name: form.name.trim(),
-      age,
-      category: form.category,
-      kart: form.kart || KART_COLORS[Math.floor(Math.random() * KART_COLORS.length)],
-      registeredAt: Date.now(),
-      laps: 0,
-      bestTime: null,
-      status: "waiting",
-    };
+  const age = parseInt(form.age);
+  if (age < 6 || age > 80)
+    return showFlash("Age must be between 6–80.", "error");
 
-    socket.emit("registerRacer", racer); // 👈 send to server
-    setForm({ name: "", age: "", category: "Amateur", kart: "" });
-    showFlash(`${racer.name} registered as ${racer.id}`);
+  const racer = {
+    name: form.name.trim(),
+    age,
+    category: form.category,
+    kart: form.kart || KART_COLORS[Math.floor(Math.random() * KART_COLORS.length)],
   };
 
+  socket.emit("registerRacer", racer);
+
+  setForm({ name: "", age: "", category: "Amateur", kart: "" });
+  showFlash(`${racer.name} registered`);
+};
+  
   // ─── Create Session — emit to server instead of local store ───
-  const createSession = () => {
-    if (sessionForm.assignedRacers.length === 0) return showFlash("Assign at least one racer.", "error");
+const createSession = () => {
+  if (sessionForm.assignedRacers.length === 0)
+    return showFlash("Assign at least one racer.", "error");
 
-    const session = {
-      id: generateId("SES", nextSessionId),
-      duration: sessionForm.duration,
-      racers: sessionForm.assignedRacers,
-      status: "queued",
-      createdAt: Date.now(),
-      startTime: null,
-      endTime: null,
-    };
+  socket.emit("createSession", {
+    duration: sessionForm.duration,
+    racerIds: sessionForm.assignedRacers,
+  });
 
-    socket.emit("createSession", session); // 👈 send to server
-    setSessionForm({ duration: 15, assignedRacers: [] });
-    showFlash(`Session ${session.id} queued with ${session.racers.length} racer(s)`);
-  };
-
+  setSessionForm({ duration: 15, assignedRacers: [] });
+};
+  
   const toggleRacerInSession = (id) => {
     setSessionForm(prev => ({
       ...prev,
