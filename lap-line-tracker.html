@@ -4,45 +4,38 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Lap-line Tracker | Beachside Racetrack</title>
-
+    <title>Lap-line Tracker</title>
     <link rel="stylesheet" href="style.css">
-
     <script src="/socket.io/socket.io.js"></script>
 </head>
 
 <body>
 
-    <div id="auth-section">
+    <!-- Login Screen -->
+    <div id="login-screen">
         <div class="login-card">
-            <h1>Observer Login</h1>
-            <p>Enter access key to start tracking laps</p>
-            <input type="password" id="access-key" placeholder="••••••••">
-            <br>
-            <button class="login-btn" onclick="attemptLogin()">Unlock Interface</button>
-            <p id="error-msg"></p>
+            <h1>Lap Observer</h1>
+            <p>Enter your access key to begin tracking</p>
+            <input type="password" id="access-key" placeholder="Access key">
+            <button onclick="login()">Enter</button>
+            <p id="login-error"></p>
         </div>
     </div>
 
-    <div id="tracker-section" style="display: none;">
+    <!-- Tracker Screen (hidden until logged in) -->
+    <div id="tracker-screen" hidden>
         <header>
-            <h2>Live Lap Tracker</h2>
-            <div id="status-badge">Connected</div>
+            <h1>Lap Tracker</h1>
+            <span id="race-status" class="status-badge waiting">Waiting for race...</span>
         </header>
 
-        <div id="button-container">
-            <button class="car-button" onclick="recordLap(1)"><span>Car</span>1</button>
-            <button class="car-button" onclick="recordLap(2)"><span>Car</span>2</button>
-            <button class="car-button" onclick="recordLap(3)"><span>Car</span>3</button>
-            <button class="car-button" onclick="recordLap(4)"><span>Car</span>4</button>
-            <button class="car-button" onclick="recordLap(5)"><span>Car</span>5</button>
-            <button class="car-button" onclick="recordLap(6)"><span>Car</span>6</button>
-            <button class="car-button" onclick="recordLap(7)"><span>Car</span>7</button>
-            <button class="car-button" onclick="recordLap(8)"><span>Car</span>8</button>
+        <div id="car-buttons">
+            <p id="no-session-msg">No active session. Waiting for Race Control...</p>
         </div>
     </div>
 
     <script src="tracker.js"></script>
+
 </body>
 
 </html>

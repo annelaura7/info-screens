@@ -1,92 +1,211 @@
-/* style.css - Layout and Design */
+/* style.css — Lap-line Tracker (Student 3) */
+
+/* ─── Base ─────────────────────────────── */
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
 
 body {
     font-family: sans-serif;
-    margin: 0;
     background-color: #1a1a1a;
     color: white;
+    height: 100vh;
     display: flex;
     flex-direction: column;
-    height: 100vh;
     overflow: hidden;
 }
 
-/* Auth Section Styling */
-#auth-section {
+/* ─── Login Screen ──────────────────────── */
+
+#login-screen {
     display: flex;
     justify-content: center;
     align-items: center;
     height: 100%;
-    text-align: center;
 }
 
 .login-card {
-    background: #333;
-    padding: 2rem;
-    border-radius: 15px;
+    background: #2a2a2a;
+    padding: 2.5rem;
+    border-radius: 16px;
+    text-align: center;
+    width: 320px;
 }
 
-input {
-    padding: 15px;
-    font-size: 1.2rem;
-    margin: 10px 0;
-    border-radius: 5px;
+.login-card h1 {
+    font-size: 1.8rem;
+    margin-bottom: 0.5rem;
+}
+
+.login-card p {
+    color: #aaa;
+    margin-bottom: 1.2rem;
+    font-size: 0.95rem;
+}
+
+.login-card input {
+    width: 100%;
+    padding: 12px;
+    font-size: 1.1rem;
+    border-radius: 8px;
     border: none;
+    margin-bottom: 1rem;
+    background: #3a3a3a;
+    color: white;
 }
 
-.login-btn {
-    padding: 15px 30px;
-    background-color: #28a745;
+.login-card button {
+    width: 100%;
+    padding: 14px;
+    background: #2563eb;
     color: white;
     border: none;
-    border-radius: 5px;
+    border-radius: 8px;
+    font-size: 1.1rem;
     cursor: pointer;
+}
+
+.login-card button:hover {
+    background: #1d4ed8;
+}
+
+#login-error {
+    margin-top: 1rem;
+    color: #f87171;
+    font-size: 0.9rem;
+    min-height: 1.2em;
+}
+
+/* ─── Tracker Screen ────────────────────── */
+
+#tracker-screen {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+
+header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 20px;
+    background: #111;
+    border-bottom: 2px solid #333;
+    flex-shrink: 0;
+}
+
+header h1 {
+    font-size: 1.4rem;
+}
+
+/* ─── Status Badge ──────────────────────── */
+
+.status-badge {
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 0.85rem;
+    font-weight: bold;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.status-badge.waiting {
+    background: #374151;
+    color: #9ca3af;
+}
+
+.status-badge.running {
+    background: #16a34a;
+    color: white;
+}
+
+.status-badge.ended {
+    background: #dc2626;
+    color: white;
+}
+
+/* ─── Car Buttons Grid ──────────────────── */
+
+#car-buttons {
+    display: grid;
+    /* Auto-fit: fills space with large buttons, portrait = 2 cols, landscape = 4 cols */
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 16px;
+    padding: 20px;
+    flex-grow: 1;
+    align-content: stretch;
+}
+
+#no-session-msg {
+    grid-column: 1 / -1;
+    text-align: center;
+    align-self: center;
+    color: #555;
     font-size: 1.1rem;
 }
 
-/* Grid for the 8 Buttons */
-#button-container {
-    display: grid;
-    /* This makes buttons huge and responsive */
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-    gap: 15px;
-    padding: 20px;
-    flex-grow: 1;
-}
-
-.car-button {
-    background-color: #007bff;
+.car-btn {
+    background: #2563eb;
     color: white;
     border: none;
-    border-radius: 15px;
-    font-size: 4rem;
+    border-radius: 16px;
     font-weight: bold;
     cursor: pointer;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
+    gap: 8px;
+    transition: background 0.1s, transform 0.1s;
+    /* Fill the grid cell height */
+    min-height: 0;
 }
 
-.car-button span {
+.car-btn .car-num {
+    font-size: 2.8rem;
+    line-height: 1;
+}
+
+.car-btn .driver-name {
     font-size: 1rem;
-    opacity: 0.7;
+    opacity: 0.8;
+    font-weight: normal;
 }
 
-.car-button:active {
-    transform: scale(0.95);
-    background-color: #0056b3;
+/* Active press */
+.car-btn:active,
+.car-btn.pressed {
+    background: #1d4ed8;
+    transform: scale(0.94);
 }
 
-/* Visually disabled state */
-.car-button:disabled {
-    background-color: #444;
-    color: #777;
+/* Disabled (session not started or ended) */
+.car-btn:disabled {
+    background: #2a2a2a;
+    color: #555;
     cursor: not-allowed;
-    opacity: 0.5;
+    transform: none;
 }
 
-#error-msg {
-    margin-top: 15px;
-    font-weight: bold;
+/* ─── Tablet Portrait (e.g. iPad 768px wide) ── */
+@media (max-width: 900px) {
+    #car-buttons {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 12px;
+        padding: 12px;
+    }
+
+    .car-btn .car-num {
+        font-size: 3.5rem;
+    }
+}
+
+/* ─── Tablet Landscape (e.g. iPad 1024px wide) ── */
+@media (min-width: 901px) and (max-width: 1200px) {
+    #car-buttons {
+        grid-template-columns: repeat(4, 1fr);
+    }
 }
