@@ -7,8 +7,7 @@ const path = require("path")
 
 const socketHandlers = require("./socketHandlers")
 
-// validate env variables
-
+// Validate env variables
 if (
     !process.env.RECEPTIONIST_KEY ||
     !process.env.SAFETY_KEY ||
@@ -27,12 +26,12 @@ const io = new Server(server, {
     }
 })
 
-app.use(express.static(path.join(__dirname, "../public")))
+app.use(express.static(path.join(__dirname, "../public"), { extensions: ["html"] }))
 
 socketHandlers(io)
 
 const PORT = 3000
 
-server.listen(PORT, () => {
-    console.log(`Server runing on port ${PORT}`)
+server.listen(PORT, "0.0.0.0", () => {
+    console.log(`Server running on port ${PORT}`)
 })
