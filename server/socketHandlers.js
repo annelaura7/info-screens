@@ -4,11 +4,19 @@ const { startTimer } = require("./timer")
 module.exports = function socketHandlers(io) {
 
     // ─── Auth middleware ──────────────────────────────────
-    // Validates access key before allowing any connection.
-    // Server waits 500ms before rejecting a wrong key (as per spec).
+    // Staff interfaces (front-desk, race-control, lap-line-tracker) must
+    // provide a valid key via socket.auth.token.
+    // Public displays (leader-board, next-race, etc.) connect without a token
+    // and are allowed through — they only receive broadcast events.
+    // Wrong keys are rejected after 500ms (as per spec).
 
     io.use((socket, next) => {
         const token = socket.handshake.auth?.token
+
+        // No token = public display, allow through
+        if (!token) {
+            return next()
+        }
 
         const validKeys = [
             process.env.RECEPTIONIST_KEY,
