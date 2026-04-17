@@ -1,14 +1,11 @@
 {
   "name": "info-screens",
   "version": "1.0.0",
-  "description": "Racetrack info-screens system (merged students 1-4)",
+  "description": "Racetrack info-screens system",
   "main": "server/server.js",
   "scripts": {
-    "start": "node server/server.js"
-  },
-  "repository": {
-    "type": "git",
-    "url": "https://gitea.kood.tech/annelaura/info-screens"
+    "start": "node server/server.js",
+    "dev": "NODE_ENV=development node server/server.js"
   },
   "keywords": [],
   "author": "",

@@ -2,6 +2,10 @@
 
 /* ─── Base ─────────────────────────────── */
 
+[hidden] {
+    display: none !important;
+}
+
 * {
     box-sizing: border-box;
     margin: 0;
@@ -131,7 +135,6 @@ header h1 {
 
 #car-buttons {
     display: grid;
-    /* Auto-fit: fills space with large buttons, portrait = 2 cols, landscape = 4 cols */
     grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
     gap: 16px;
     padding: 20px;
@@ -160,7 +163,6 @@ header h1 {
     justify-content: center;
     gap: 8px;
     transition: background 0.1s, transform 0.1s;
-    /* Fill the grid cell height */
     min-height: 0;
 }
 
@@ -190,7 +192,7 @@ header h1 {
     transform: none;
 }
 
-/* ─── Tablet Portrait (e.g. iPad 768px wide) ── */
+/* ─── Tablet Portrait ── */
 @media (max-width: 900px) {
     #car-buttons {
         grid-template-columns: repeat(2, 1fr);
@@ -203,7 +205,7 @@ header h1 {
     }
 }
 
-/* ─── Tablet Landscape (e.g. iPad 1024px wide) ── */
+/* ─── Tablet Landscape ── */
 @media (min-width: 901px) and (max-width: 1200px) {
     #car-buttons {
         grid-template-columns: repeat(4, 1fr);
