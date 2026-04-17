@@ -49,7 +49,7 @@ function login() {
     // Safety official changed the mode (safe / hazard / danger / finish)
     socket.on('race_mode_changed', (mode) => {
         if (mode === 'finish') {
-            setStatus('Finish Mode', 'ended');
+            setStatus('Finish Mode', 'finish');
             // Buttons stay active — Safety Official still needs to end the session
         }
     });
@@ -62,10 +62,10 @@ function login() {
     });
 
     // Safety Official manually ended the session after finish mode
-    socket.on('session_ended', () => {
+    socket.on('session_ended', (state) => {
         raceRunning = false;
-        setStatus('Session Ended', 'ended');
-        setButtonsDisabled(true);
+        setStatus('Waiting for race...', 'waiting');
+        buildButtons(state);
     });
 }
 
@@ -107,3 +107,29 @@ function buildButtons(state) {
         `;
 
         btn.addEventListener('click', () => recordLap(driver.car));
+        container.appendChild(btn);
+    });
+}
+
+// ─── Record a lap ─────────────────────────────────────────
+
+function recordLap(carNumber) {
+    if (!socket || !raceRunning) return;
+    socket.emit('lap', carNumber);
+}
+
+// ─── Update status badge ──────────────────────────────────
+
+function setStatus(text, cssClass) {
+    const badge = document.getElementById('race-status');
+    badge.textContent = text;
+    badge.className = 'status-badge ' + cssClass;
+}
+
+// ─── Enable / disable all car buttons ────────────────────
+
+function setButtonsDisabled(disabled) {
+    document.querySelectorAll('.car-btn').forEach(btn => {
+        btn.disabled = disabled;
+    });
+}

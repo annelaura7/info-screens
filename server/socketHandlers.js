@@ -3,6 +3,30 @@ const { startTimer } = require("./timer")
 
 module.exports = function socketHandlers(io) {
 
+    // ─── Auth middleware ──────────────────────────────────
+    // Validates access key before allowing any connection.
+    // Server waits 500ms before rejecting a wrong key (as per spec).
+
+    io.use((socket, next) => {
+        const token = socket.handshake.auth?.token
+
+        const validKeys = [
+            process.env.RECEPTIONIST_KEY,
+            process.env.SAFETY_KEY,
+            process.env.OBSERVER_KEY
+        ]
+
+        if (validKeys.includes(token)) {
+            next()
+        } else {
+            setTimeout(() => {
+                next(new Error("Invalid access key"))
+            }, 500)
+        }
+    })
+
+    // ─── Connection ───────────────────────────────────────
+
     io.on("connection", (socket) => {
 
         console.log("Client connected")
@@ -72,7 +96,11 @@ module.exports = function socketHandlers(io) {
             driver.laps = (driver.laps || 0) + 1
             driver.lastLapStart = now
 
-            session.drivers.sort((a, b) => b.laps - a.laps)
+            session.drivers.sort((a, b) => {
+                if (a.fastestLap === null) return 1
+                if (b.fastestLap === null) return -1
+                return a.fastestLap - b.fastestLap
+            })
 
             const leaderboard = session.drivers.map((d, index) => ({
                 id: d.car,
