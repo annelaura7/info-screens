@@ -1,54 +1,118 @@
-/* tracker.js - Real-time logic for Student 3 */
+// tracker.js — Lap Observer logic (Student 3)
 
 let socket;
+let raceRunning = false;
 
-function attemptLogin() {
-    const keyInput = document.getElementById('access-key');
-    const errorMsg = document.getElementById('error-msg');
+// ─── Login ───────────────────────────────────────────────
 
-    // 1. Connect to the server using the key
-    socket = io({
-        auth: { token: keyInput.value }
+function login() {
+    const key = document.getElementById('access-key').value.trim();
+    const errorEl = document.getElementById('login-error');
+    errorEl.textContent = '';
+
+    // Connect to the server with the access key
+    socket = io({ auth: { token: key } });
+
+    socket.on('connect', () => {
+        document.getElementById('login-screen').hidden = true;
+        document.getElementById('tracker-screen').hidden = false;
     });
 
-    // 2. SUCCESS: Server accepted the key
-    socket.on("connect", () => {
-        document.getElementById('auth-section').style.display = 'none';
-        document.getElementById('tracker-section').style.display = 'flex';
-        console.log("Observer authenticated!");
-    });
-
-    // 3. FAILURE: Server rejected the key
-    socket.on("connect_error", (err) => {
-        // MANDATORY REQUIREMENT: Wait 500ms before showing error
+    // Wrong key → show error after 500ms (as required)
+    socket.on('connect_error', () => {
         setTimeout(() => {
-            if (errorMsg) {
-                errorMsg.innerText = "Incorrect Access Key. Try again.";
-                errorMsg.style.color = "#ff6b6b";
-            }
-            // Disconnect so user can try again
+            errorEl.textContent = 'Incorrect access key. Try again.';
             socket.disconnect();
         }, 500);
     });
 
-    // 4. REAL-TIME: Listen for when the race session is ended by Safety Official
-    socket.on("session_ended", () => {
-        console.log("Session over. Disabling buttons.");
-        const buttons = document.querySelectorAll('.car-button');
-        buttons.forEach(btn => {
-            btn.disabled = true;
-        });
+    // ─── Listen for events from the server ───
 
-        // Let the user know why buttons stopped working
-        const status = document.getElementById('status-badge');
-        if (status) status.innerText = "SESSION ENDED";
+    // Session or driver list changed → rebuild buttons
+    socket.on('state_update', (state) => {
+        buildButtons(state);
+    });
+
+    // Race started → enable buttons, rebuild in case session changed
+    socket.on('race_started', (state) => {
+        raceRunning = true;
+        setStatus('Race Running', 'running');
+        buildButtons(state);
+    });
+
+    // Race finished (timer hit 0) → disable all buttons
+    // FIX: server emits "race_finished", NOT "session_ended"
+    socket.on('race_finished', () => {
+        raceRunning = false;
+        setStatus('Session Ended', 'ended');
+        setButtonsDisabled(true);
     });
 }
 
+// ─── Build car buttons from session data ─────────────────
+
+function buildButtons(state) {
+    const session = state.sessions[state.currentSessionIndex];
+    const container = document.getElementById('car-buttons');
+    const noSessionMsg = document.getElementById('no-session-msg');
+
+    // No session or no drivers → show placeholder message
+    if (!session || session.drivers.length === 0) {
+        container.innerHTML = '';
+        container.appendChild(noSessionMsg);
+        noSessionMsg.hidden = false;
+        return;
+    }
+
+    noSessionMsg.hidden = true;
+    container.innerHTML = '';
+
+    // Create one button per driver
+    session.drivers.forEach((driver) => {
+        const btn = document.createElement('button');
+        btn.className = 'car-btn';
+        btn.dataset.car = driver.car;
+        btn.disabled = !raceRunning;
+
+        btn.innerHTML = `
+            <span class="car-num">Car ${driver.car}</span>
+            <span class="driver-name">${driver.name}</span>
+        `;
+
+        btn.onclick = () => recordLap(driver.car);
+        container.appendChild(btn);
+    });
+}
+
+// ─── Record a lap ────────────────────────────────────────
 
 function recordLap(carNumber) {
-    if (socket && socket.connected) {
-        socket.emit("lap", carNumber);
-        console.log("Lap sent for Car " + carNumber);
-    }
+    if (!socket || !socket.connected || !raceRunning) return;
+
+    socket.emit('lap', carNumber);
+    console.log('Lap recorded for Car', carNumber);
+
+    flashButton(carNumber);
+}
+
+function flashButton(carNumber) {
+    const btn = document.querySelector(`[data-car="${carNumber}"]`);
+    if (!btn) return;
+
+    btn.classList.add('pressed');
+    setTimeout(() => btn.classList.remove('pressed'), 300);
+}
+
+// ─── Helpers ─────────────────────────────────────────────
+
+function setButtonsDisabled(disabled) {
+    document.querySelectorAll('.car-btn').forEach(btn => {
+        btn.disabled = disabled;
+    });
+}
+
+function setStatus(text, className) {
+    const el = document.getElementById('race-status');
+    el.textContent = text;
+    el.className = 'status-badge ' + className;
 }
