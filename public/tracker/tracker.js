@@ -49,14 +49,20 @@ function login() {
     // Safety official changed the mode (safe / hazard / danger / finish)
     socket.on('race_mode_changed', (mode) => {
         if (mode === 'finish') {
-            raceRunning = false;
-            setStatus('Race Finished', 'ended');
-            setButtonsDisabled(true);
+            setStatus('Finish Mode', 'ended');
+            // Buttons stay active — Safety Official still needs to end the session
         }
     });
 
-    // Timer ran out → race finished
+    // Timer ran out → race finished (timer hit zero)
     socket.on('race_finished', () => {
+        raceRunning = false;
+        setStatus('Session Ended', 'ended');
+        setButtonsDisabled(true);
+    });
+
+    // Safety Official manually ended the session after finish mode
+    socket.on('session_ended', () => {
         raceRunning = false;
         setStatus('Session Ended', 'ended');
         setButtonsDisabled(true);
@@ -75,7 +81,6 @@ function buildButtons(state) {
     const container = document.getElementById('car-buttons');
     const noSessionMsg = document.getElementById('no-session-msg');
 
-    // Defensive: handle missing or malformed state
     const sessions = state?.sessions;
     const index = state?.currentSessionIndex;
     const session = (Array.isArray(sessions) && index >= 0) ? sessions[index] : null;
@@ -102,35 +107,3 @@ function buildButtons(state) {
         `;
 
         btn.addEventListener('click', () => recordLap(driver.car));
-        container.appendChild(btn);
-    });
-}
-
-// ─── Record a lap ─────────────────────────────────────────
-
-function recordLap(carNumber) {
-    if (!socket || !socket.connected || !raceRunning) return;
-    socket.emit('lap', carNumber);
-    flashButton(carNumber);
-}
-
-function flashButton(carNumber) {
-    const btn = document.querySelector(`[data-car="${carNumber}"]`);
-    if (!btn) return;
-    btn.classList.add('pressed');
-    setTimeout(() => btn.classList.remove('pressed'), 300);
-}
-
-// ─── Helpers ──────────────────────────────────────────────
-
-function setButtonsDisabled(disabled) {
-    document.querySelectorAll('.car-btn').forEach(btn => {
-        btn.disabled = disabled;
-    });
-}
-
-function setStatus(text, className) {
-    const el = document.getElementById('race-status');
-    el.textContent = text;
-    el.className = 'status-badge ' + className;
-}

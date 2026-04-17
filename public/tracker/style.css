@@ -164,50 +164,8 @@ header h1 {
     gap: 8px;
     transition: background 0.1s, transform 0.1s;
     min-height: 0;
+    height: 100%;
 }
 
 .car-btn .car-num {
-    font-size: 2.8rem;
-    line-height: 1;
-}
-
-.car-btn .driver-name {
-    font-size: 1rem;
-    opacity: 0.8;
-    font-weight: normal;
-}
-
-/* Active press */
-.car-btn:active,
-.car-btn.pressed {
-    background: #1d4ed8;
-    transform: scale(0.94);
-}
-
-/* Disabled (session not started or ended) */
-.car-btn:disabled {
-    background: #2a2a2a;
-    color: #555;
-    cursor: not-allowed;
-    transform: none;
-}
-
-/* ─── Tablet Portrait ── */
-@media (max-width: 900px) {
-    #car-buttons {
-        grid-template-columns: repeat(2, 1fr);
-        gap: 12px;
-        padding: 12px;
-    }
-
-    .car-btn .car-num {
-        font-size: 3.5rem;
-    }
-}
-
-/* ─── Tablet Landscape ── */
-@media (min-width: 901px) and (max-width: 1200px) {
-    #car-buttons {
-        grid-template-columns: repeat(4, 1fr);
-    }
-}
+    font-size:
