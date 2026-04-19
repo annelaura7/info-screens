@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Next Race</title>
+    <link rel="stylesheet" href="/assets/styles/base.css" />
+    <style>
+      .cards {
+        display: grid;
+        gap: 1rem;
+        grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      }
+      .driver-card {
+        border: 1px solid rgba(155, 194, 228, 0.35);
+        border-radius: 14px;
+        padding: 0.9rem;
+        background: rgba(9, 20, 35, 0.8);
+      }
+      .car {
+        font-family: "Bebas Neue", Impact, sans-serif;
+        letter-spacing: 0.04em;
+        font-size: 2rem;
+      }
+      .name {
+        margin-top: 0.2rem;
+        font-size: 1.15rem;
+        font-weight: 700;
+      }
+      .callout {
+        margin-top: 0.9rem;
+        border-radius: 12px;
+        padding: 0.8rem 1rem;
+        border: 1px solid rgba(255, 208, 102, 0.45);
+        background: rgba(108, 70, 8, 0.42);
+        font-weight: 700;
+        display: none;
+      }
+      .callout.active {
+        display: block;
+      }
+      .empty {
+        color: var(--muted);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="toolbar"><button class="fullscreen-btn" data-fullscreen>Full screen</button></div>
+    <main class="screen-wrap">
+      <section class="panel" style="padding: 1.2rem 1.4rem">
+        <h1 class="title">Next Race</h1>
+        <p id="sessionLabel" class="muted">No upcoming race configured.</p>
+        <p id="currentRace" class="muted"></p>
+      </section>
+      <section class="panel" style="margin-top: 1rem; padding: 1rem">
+        <div id="cards" class="cards"></div>
+        <div id="callout" class="callout">Proceed to the paddock now.</div>
+      </section>
+    </main>
+    <div class="status-offline">Connection lost. Waiting for server...</div>
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="/assets/js/socket-state.js"></script>
+    <script src="/assets/js/fullscreen.js"></script>
+    <script src="/assets/js/next-race.js"></script>
+  </body>
+</html>

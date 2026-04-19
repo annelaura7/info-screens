@@ -1,0 +1,194 @@
+/* style.css — Lap-line Tracker (Student 3) */
+
+/* ─── Base ─────────────────────────────── */
+
+[hidden] {
+    display: none !important;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-family: sans-serif;
+    background-color: #1a1a1a;
+    color: white;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+/* ─── Login Screen ──────────────────────── */
+
+#login-screen {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100%;
+}
+
+.login-card {
+    background: #2a2a2a;
+    padding: 2.5rem;
+    border-radius: 16px;
+    text-align: center;
+    width: 320px;
+}
+
+.login-card h1 {
+    font-size: 1.8rem;
+    margin-bottom: 0.5rem;
+}
+
+.login-card p {
+    color: #aaa;
+    margin-bottom: 1.2rem;
+    font-size: 0.95rem;
+}
+
+.login-card input {
+    width: 100%;
+    padding: 12px;
+    font-size: 1.1rem;
+    border-radius: 8px;
+    border: none;
+    margin-bottom: 1rem;
+    background: #3a3a3a;
+    color: white;
+}
+
+.login-card button {
+    width: 100%;
+    padding: 14px;
+    background: #2563eb;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-size: 1.1rem;
+    cursor: pointer;
+}
+
+.login-card button:hover {
+    background: #1d4ed8;
+}
+
+#login-error {
+    margin-top: 1rem;
+    color: #f87171;
+    font-size: 0.9rem;
+    min-height: 1.2em;
+}
+
+/* ─── Tracker Screen ────────────────────── */
+
+#tracker-screen {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+
+header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 20px;
+    background: #111;
+    border-bottom: 2px solid #333;
+    flex-shrink: 0;
+}
+
+header h1 {
+    font-size: 1.4rem;
+}
+
+/* ─── Status Badge ──────────────────────── */
+
+.status-badge {
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 0.85rem;
+    font-weight: bold;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.status-badge.waiting {
+    background: #374151;
+    color: #9ca3af;
+}
+
+.status-badge.running {
+    background: #16a34a;
+    color: white;
+}
+
+.status-badge.finish {
+    background: #ca8a04;
+    color: white;
+}
+
+.status-badge.ended {
+    background: #dc2626;
+    color: white;
+}
+
+/* ─── Car Buttons Grid ──────────────────── */
+
+#car-buttons {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 16px;
+    padding: 20px;
+    flex-grow: 1;
+    align-content: stretch;
+}
+
+#no-session-msg {
+    grid-column: 1 / -1;
+    text-align: center;
+    align-self: center;
+    color: #555;
+    font-size: 1.1rem;
+}
+
+.car-btn {
+    background: #2563eb;
+    color: white;
+    border: none;
+    border-radius: 16px;
+    font-weight: bold;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: background 0.1s, transform 0.1s;
+    min-height: 0;
+    height: 100%;
+}
+
+.car-btn .car-num {
+    font-size: 2.8rem;
+}
+
+.car-btn .driver-name {
+    font-size: 1.1rem;
+    opacity: 0.85;
+}
+
+.car-btn:active {
+    transform: scale(0.96);
+    background: #1d4ed8;
+}
+
+.car-btn:disabled {
+    background: #374151;
+    color: #6b7280;
+    cursor: not-allowed;
+    opacity: 0.5;
+}

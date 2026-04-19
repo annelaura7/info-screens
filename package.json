@@ -1,0 +1,20 @@
+{
+  "name": "info-screens",
+  "version": "1.0.0",
+  "description": "Racetrack info-screens system",
+  "main": "server/server.js",
+  "scripts": {
+    "start": "node server/server.js",
+    "dev": "NODE_ENV=development node server/server.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "cors": "^2.8.6",
+    "dotenv": "^17.3.1",
+    "express": "^4.21.2",
+    "socket.io": "^4.8.3"
+  }
+}

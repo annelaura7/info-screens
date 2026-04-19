@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Leader Board</title>
+    <link rel="stylesheet" href="/assets/styles/base.css" />
+    <style>
+      .header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+      }
+      .timer {
+        font-family: "Bebas Neue", Impact, sans-serif;
+        font-size: clamp(3rem, 7vw, 6rem);
+        line-height: 1;
+        color: var(--accent-soft);
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+      }
+      th,
+      td {
+        padding: 0.75rem 0.65rem;
+        text-align: left;
+        border-bottom: 1px solid rgba(180, 225, 255, 0.2);
+      }
+      th {
+        color: var(--muted);
+        font-size: 0.86rem;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+      }
+      .place {
+        width: 3rem;
+      }
+      .car-cell {
+        font-weight: 700;
+      }
+      .empty {
+        text-align: center;
+        color: var(--muted);
+        padding: 1.8rem 0;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="toolbar"><button class="fullscreen-btn" data-fullscreen>Full screen</button></div>
+    <main class="screen-wrap">
+      <section class="panel" style="padding: 1.2rem 1.4rem">
+        <div class="header">
+          <div>
+            <h1 class="title">Leader Board</h1>
+            <p id="sessionLabel" class="muted">Waiting for race start...</p>
+          </div>
+          <div style="text-align: right">
+            <div id="raceMode" class="pill">Mode</div>
+            <div id="timer" class="timer">10:00</div>
+          </div>
+        </div>
+      </section>
+      <section class="panel" style="margin-top: 1rem; padding: 0.7rem 1rem">
+        <table>
+          <thead>
+            <tr>
+              <th class="place">#</th>
+              <th>Car</th>
+              <th>Driver</th>
+              <th>Fastest Lap</th>
+              <th>Current Lap</th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </section>
+    </main>
+    <div class="status-offline">Connection lost. Waiting for server...</div>
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="/assets/js/formatters.js"></script>
+    <script src="/assets/js/socket-state.js"></script>
+    <script src="/assets/js/fullscreen.js"></script>
+    <script src="/assets/js/leader-board.js"></script>
+  </body>
+</html>

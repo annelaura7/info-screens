@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lap-line Tracker</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="/socket.io/socket.io.js"></script>
+</head>
+
+<body>
+
+    <!-- Login Screen -->
+    <div id="login-screen">
+        <div class="login-card">
+            <h1>Lap Observer</h1>
+            <p>Enter your access key to begin tracking</p>
+            <input type="password" id="access-key" placeholder="Access key">
+            <button onclick="login()">Enter</button>
+            <p id="login-error"></p>
+        </div>
+    </div>
+
+    <!-- Tracker Screen (hidden until logged in) -->
+    <div id="tracker-screen" hidden>
+        <header>
+            <h1>Lap Tracker</h1>
+            <span id="race-status" class="status-badge waiting">Waiting for race...</span>
+        </header>
+
+        <div id="car-buttons">
+            <p id="no-session-msg">No active session. Waiting for Race Control...</p>
+        </div>
+    </div>
+
+    <script src="tracker.js"></script>
+
+</body>
+
+</html>
