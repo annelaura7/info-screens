@@ -1,10 +1,10 @@
-# Racetrack Info Screens
+# Beachside Racetrack info-screens
 
-A real-time racetrack management system built with **Node.js**, **Express**, and **Socket.IO**. Multiple interfaces allow staff to manage races and drivers to follow live updates — all communicating in real time.
+A real-time race management system for Beachside Racetrack. Staff can configure sessions, control races and record lap times. Spectators and race drivers see live updates on public displays.
 
 ---
 
-## Getting Started
+## Setup and Installation
 
 ### 1. Install dependencies
 
@@ -12,272 +12,189 @@ A real-time racetrack management system built with **Node.js**, **Express**, and
 npm install
 ```
 
-### 2. Configure environment variables
+### 2. Set environment variables
 
-Create a `.env` file in the project root. The server **will not start** without these:
+Each staff interface is protected by its own access key. The server will not start unless all three keys are defined.
+
+**Option 1:** Copy `.env.example` to `.env` and fill in your own keys:
 
 ```
-RECEPTIONIST_KEY=your_receptionist_key
-SAFETY_KEY=your_safety_key
-OBSERVER_KEY=your_observer_key
+RECEPTIONIST_KEY=your_key_here
+OBSERVER_KEY=your_key_here
+SAFETY_KEY=your_key_here
+PORT=3000
 ```
 
-These are the access codes used to log in to the staff interfaces.
+**Option 2:** Set them directly in the terminal:
+
+```bash
+export RECEPTIONIST_KEY=your_key_here
+export OBSERVER_KEY=your_key_here
+export SAFETY_KEY=your_key_here
+npm start
+```
 
 ### 3. Start the server
 
-**Production** — 10 minute race timer:
 ```bash
 npm start
 ```
 
-**Development** — 1 minute race timer:
+For development mode (race timer lasts **1 minute** instead of 10):
+
 ```bash
 npm run dev
 ```
 
-The server runs on port `3000` and is accessible from other devices on the same network (e.g. tablets, phones).
+### 4. Expose to other devices (ngrok)
+
+To make all interfaces accessible from any device on any network, run ngrok:
+
+```bash
+ngrok http 3000
+```
+
+This gives you a public URL. All routes are then accessible at:
+
+```
+https://<ngrok-url>/leader-board
+https://<ngrok-url>/next-race
+https://<ngrok-url>/race-flags
+...
+```
 
 ---
 
-## Interface Routes
+## Interfaces
 
-| Interface | Route | Persona | Access Key |
-|-----------|-------|---------|------------|
-| Front Desk | `/front-desk` | Receptionist | ✅ Required |
-| Race Control | `/race-control` | Safety Official | ✅ Required |
-| Lap-line Tracker | `/lap-line-tracker` | Lap-line Observer | ✅ Required |
-| Leader Board | `/leader-board` | Guests | ❌ Open |
-| Next Race | `/next-race` | Race Drivers | ❌ Open |
-| Race Countdown | `/race-countdown` | Race Drivers | ❌ Open |
-| Race Flags | `/race-flags` | Race Drivers | ❌ Open |
+### System Hub
 
-> ⚠️ Entering a wrong access key will be rejected after a 500ms delay and prompt you to try again.
+The System Hub is available at `/` and links to all interfaces.
+
+### Staff Interfaces (require access key)
+
+| Interface | Persona | Route |
+|---|---|---|
+| Front Desk | Receptionist | `/front-desk` |
+| Race Control | Safety Official | `/race-control` |
+| Lap-line Tracker | Lap-line Observer | `/lap-line-tracker` |
+
+### Public Displays
+
+| Interface | Persona | Route |
+|---|---|---|
+| Leader Board | Spectators | `/leader-board` |
+| Next Race | Race Drivers | `/next-race` |
+| Race Countdown | Race Drivers | `/race-countdown` |
+| Race Flags | Race Drivers | `/race-flags` |
+
+All public displays have a **Full Screen** button in the corner.
 
 ---
 
 ## User Guide
 
-### Front Desk — `/front-desk`
-**Used by: Receptionist**
+### System Hub (`/`)
 
-Manages race sessions before they go live.
-
-- Click **Add Session** to create a new upcoming race
-- Add drivers to a session by entering their name — car numbers are assigned automatically (Car 1, Car 2, etc.)
-- Remove individual drivers or delete entire sessions as needed
-- **Driver names must be unique** within a session — duplicates are not allowed
-- Once a race is ready to start, the session **locks** and drivers can no longer be edited
+Open the root URL (e.g. `localhost:3000/` or the ngrok URL without any route). It shows a list of links to all interfaces.
 
 ---
 
-### Race Control — `/race-control`
-**Used by: Safety Official** | Designed for mobile
+### Receptionist — Front Desk (`/front-desk`)
 
-Controls the live race from start to finish.
+1. Log in with the receptionist key.
 
-1. Press **Start Race** to begin — the timer starts and race mode switches to **Safe**
-2. Change the race mode at any time using the mode buttons:
+<img src="docs/screenshots/front-desk-login.png" width="400">
 
-| Button | Flag colour | Meaning |
-|--------|-------------|---------|
-| Safe | 🟢 Green | Track is clear |
-| Hazard | 🟡 Yellow | Caution required |
-| Danger | 🔴 Red | Serious hazard |
-| Finish | ⬛⬜ Chequered | Race is over |
+2. Click **+ New Session** to create a race session.
+3. Type a driver name and select a car (or leave on **Auto** to assign automatically).
+4. Click **Add** to register the driver.
 
-3. Once **Finish** is selected, press **End Session** to close the race and move to the next session
+<img src="docs/screenshots/front-desk-session-card.png" width="400">
 
----
+5. Use the **pencil icon** to edit a driver's name or car number.
 
-### Lap-line Tracker — `/lap-line-tracker`
-**Used by: Lap-line Observer** | Designed for tablet (portrait & landscape)
+<img src="docs/screenshots/front-desk-edit-modal.png" width="400">
 
-Records lap times as cars cross the finish line.
+6. Use the **trash icon** to remove a driver.
+7. Sessions and drivers can only be edited while the session is in **pending** status.
 
-1. Enter the observer access key to log in
-2. When a race starts, a **large button appears for each car** in the session
-3. **Tap the button** each time that car crosses the lap line — the leaderboard updates instantly via Socket.IO
-4. Buttons are **disabled between races** and after a session ends — accidental taps are ignored
-5. Buttons remain active during **Finish** mode — recording continues until the session is officially ended
+Up to **8 drivers** can be added per session (one per car).
 
 ---
 
-### Leader Board — `/leader-board`
-**Used by: Guests** | Public display
+### Safety Official — Race Control (`/race-control`)
 
-Shows live race standings.
+1. Log in with the safety key.
+2. Select a pending session from the dropdown and click **Start Race**.
 
-- Displays **car number**, **driver name**, **current lap**, and **fastest lap time**
-- Ordered by **fastest lap time** (best time at the top)
-- Shows the **remaining race time** and **current flag colour**
-- Updates in real time as laps are recorded
+<img src="docs/screenshots/race-control-start-race.png" width="400">
 
----
+3. Use the mode buttons to communicate race conditions:
+   - **Safe (Green)**: normal racing
+   - **Hazard (Yellow)**: drive slowly
+   - **Danger (Red)**: stop driving
+   - **Finish Race**: chequered flag, return to pit lane
 
-### Next Race — `/next-race`
-**Used by: Race Drivers** | Public display
+<img src="docs/screenshots/race-control-race-session.png" width="400">
 
-Shows drivers who are up next.
+4. Once the race is finished (either by timer or manually), click **End Session & Return** to close the session and queue up the next one.
 
-- Lists the **drivers and car numbers** for the upcoming race session
-- Automatically switches to the next session when the current race starts
-- Displays a **"Proceed to paddock"** message when the previous session ends
+The race automatically finishes when the 10-minute timer reaches zero.
 
 ---
 
-### ⏱Race Countdown — `/race-countdown`
-**Used by: Race Drivers** | Public display
+### Lap-line Observer — Lap-line Tracker (`/lap-line-tracker`)
 
-Shows the time remaining in the current race.
+1. Log in with the observer key.
+2. When a race starts, large buttons appear, one for each car number.
+3. Tap the button for the car number that crosses the lap line.
+4. The button flashes green briefly to confirm the lap was recorded.
+5. Buttons are disabled after the session is ended by the Safety Official.
 
-- Counts down from **10 minutes** (or **1 minute** in dev mode)
-- Updates live via Socket.IO
+<img src="docs/screenshots/lap-line-tracker-buttons.png" width="400">
 
 ---
 
-### Race Flags — `/race-flags`
-**Used by: Race Drivers** | Full-screen public display
+### Public Displays
 
-Displays the current race mode as a full-screen flag colour.
+#### Leader Board (`/leader-board`)
+Shows the live standings for the current race: position, driver name, car number, lap count, last lap time and best lap time. Sorted by fastest lap. Remains on the last race's results until the next race starts.
+
+<img src="docs/screenshots/live-leaderboard.png" width="800">
+
+#### Next Race (`/next-race`)
+Shows the upcoming session and which car each driver is assigned to. When a session ends, displays a **Proceed to Paddock** alert for 60 seconds before switching to the next session.
+
+<img src="docs/screenshots/next-race.png" width="800">
+
+#### Race Countdown (`/race-countdown`)
+Shows the remaining race time in large format.
+
+#### Race Flags (`/race-flags`)
+Full-screen color display showing the current race mode:
 
 | Mode | Display |
-|------|---------|
-| Safe | 🟢 Green |
-| Hazard | 🟡 Yellow |
-| Danger | 🔴 Red |
-| Finish | ⬛⬜ Chequered |
+|---|---|
+| Safe | Solid Green |
+| Hazard | Solid Yellow |
+| Danger | Solid Red |
+| Finish | Chequered Black/White |
+
 
 ---
 
-# Student 4 - Public Displays
+## Bonus Features Implemented
 
-This folder contains the **Public Displays** implementation for racetrack info-screens:
+- **Data persistence**: session and race state is saved to `config/data.json`. If the server restarts mid-race, the timer resumes from where it left off.
+- **Manual car assignment**: the receptionist can choose which car a driver races in, instead of relying only on automatic assignment.
+- **Driver editing**: the receptionist can edit a driver's name and car number after registration.
 
-- `/leader-board`
-- `/next-race`
-- `/race-countdown`
-- `/race-flags`
+---
 
-Each public display includes a **Full screen** button and updates in real time via **Socket.IO**.
+## Tech Stack
 
-## 1) Setup
-
-```bash
-cd student4-public-displays
-npm install
-```
-
-## 2) Environment variables
-
-Required for optional write protection:
-
-- `PUBLIC_DISPLAY_WRITE_KEY` - if set, write API endpoints require header `x-display-key`.
-
-Optional:
-
-- `PORT` - default `3000`.
-
-Example:
-
-```bash
-PORT=3000
-PUBLIC_DISPLAY_WRITE_KEY=8ded6076
-```
-
-## 3) Run
-
-Production race duration is 10 minutes:
-
-```bash
-npm start
-```
-
-Development race duration is 1 minute:
-
-```bash
-npm run dev
-```
-
-## 4) Routes
-
-- `http://localhost:3000/leader-board`
-- `http://localhost:3000/next-race`
-- `http://localhost:3000/race-countdown`
-- `http://localhost:3000/race-flags`
-
-Utility pages:
-
-- `http://localhost:3000/` - route index
-- `http://localhost:3000/demo-control` - local demo control (testing only)
-
-## 5) User guide (quick flow)
-
-1. Open all 4 public routes in separate tabs/screens.
-2. Open `/demo-control`.
-3. Click `Start Race`:
-   - race mode becomes `Safe`
-   - countdown starts
-   - leaderboard switches to current session
-   - next race shows the subsequent session
-4. Click mode buttons `Safe/Hazard/Danger` to verify real-time flag changes.
-5. Send lap events from demo form to update leaderboard laps and fastest lap times.
-6. Click `Finish Race` or wait for timer to reach zero:
-   - mode becomes `Finish`
-   - mode cannot be changed to other values after finish
-7. Click `End Session`:
-   - mode becomes `Danger`
-   - next race screen shows paddock call message
-   - latest race results stay visible until next race start
-
-## 6) Integration contract for team backend
-
-Public displays receive full snapshots from Socket.IO event:
-
-- `public:state`
-
-Snapshot shape:
-
-```json
-{
-  "raceMode": "safe|hazard|danger|finish",
-  "phase": "queued|running|finished|ended",
-  "remainingMs": 534321,
-  "currentRace": {
-    "sessionId": "RACE-101",
-    "sessionLabel": "Session 101",
-    "drivers": [{ "carNumber": 2, "driverName": "Elena" }]
-  },
-  "nextRace": {
-    "sessionId": "RACE-102",
-    "sessionLabel": "Session 102",
-    "drivers": [{ "carNumber": 1, "driverName": "Avery" }],
-    "callToPaddock": true
-  },
-  "leaderBoard": {
-    "sessionLabel": "Session 101",
-    "entries": [
-      { "carNumber": 2, "driverName": "Elena", "currentLap": 3, "fastestLapMs": 63452 }
-    ]
-  },
-  "lastRace": {
-    "sessionLabel": "Session 100",
-    "entries": []
-  }
-}
-```
-
-For backend integration without using demo controls, push updates through:
-
-- `POST /api/public/state` (partial patch)
-- `POST /api/public/lap` (`carNumber`, `lapMs`)
-- `POST /api/public/action` (`seed`, `start`, `finish`, `end-session`, `set-mode`)
-
-When `PUBLIC_DISPLAY_WRITE_KEY` is set, include:
-
-`x-display-key: <PUBLIC_DISPLAY_WRITE_KEY>`
-
-## 7) Notes
-
-- This implementation is in-memory (MVP-level), so server restart resets state.
-- `demo-control` is helper tooling and is not required in production.
+- **Node.js** + **Express**: server and routing
+- **Socket.IO**: all real-time communication (no polling)
+- **dotenv**: environment variable management
+- Vanilla HTML/CSS/JS

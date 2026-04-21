@@ -1,40 +1,312 @@
-require("dotenv").config()
+/**
+ * Main server file for Beachside Racetrack.
+ * Sets up Express, Socket.io, and handles all real-time race events.
+ * Persists session and race state to config/data.json.
+ */
 
-const express = require("express")
-const http = require("http")
-const { Server } = require("socket.io")
-const path = require("path")
+require('dotenv').config();
 
-const socketHandlers = require("./socketHandlers")
+const carAssignment = require('./car-assignment');
+const express = require('express');
+const http = require('http');
+const path = require('path');
+const fs = require('fs');
+const { Server } = require('socket.io');
 
-// Validate env variables
-if (
-    !process.env.RECEPTIONIST_KEY ||
-    !process.env.SAFETY_KEY ||
-    !process.env.OBSERVER_KEY
-) {
-    console.error("ERROR: Missing access keys")
-    process.exit(1)
+const app = express();
+const server = http.createServer(app);
+const io = new Server(server);
+
+const DATA_FILE = path.join(__dirname, '../config/data.json');
+
+// Reads session and race state from disk, or returns defaults if the file doesn't exist yet.
+function loadData() {
+    try {
+        if (fs.existsSync(DATA_FILE)) {
+            const data = fs.readFileSync(DATA_FILE, 'utf8');
+            return JSON.parse(data);
+        }
+    } catch (err) {
+        console.error("Error loading data:", err);
+    }
+    return {
+        sessions: [],
+        currentRaceState: { isActive: false, timeLeft: 600, currentRaceId: null, currentMode: 'safe', raceEndAt: null }
+    };
 }
 
-const app = express()
-const server = http.createServer(app)
+// Writes the current state to disk so it survives server restarts.
+function saveData(data) {
+    try {
+        fs.writeFileSync(DATA_FILE, JSON.stringify(data, null, 2));
+    } catch (err) {
+        console.error("Error saving data:", err);
+    }
+}
 
-const io = new Server(server, {
-  cors: {
-    origin: "*"
-  }
-})
+let db = loadData();
+let raceTimer = null;
 
-const publicDir = path.join(__dirname, "../public")
-// Fix (was public pages referenced /assets paths that were not served, now /assets maps to public folder)
-app.use("/assets", express.static(publicDir))
-app.use(express.static(publicDir, { extensions: ["html"] }))
+if (!db.currentRaceState) {
+    db.currentRaceState = { isActive: false, timeLeft: 600, currentRaceId: null, currentMode: 'safe', raceEndAt: null };
+}
+if (typeof db.currentRaceState.raceEndAt === 'undefined') {
+    db.currentRaceState.raceEndAt = null;
+}
 
-socketHandlers(io)
+function getRemainingTime(raceEndAt) {
+    if (!raceEndAt) return 0;
+    return Math.max(0, Math.ceil((raceEndAt - Date.now()) / 1000));
+}
 
-const PORT = 3000
+function syncCurrentTimeLeft() {
+    if (!db.currentRaceState.raceEndAt) return;
+    db.currentRaceState.timeLeft = getRemainingTime(db.currentRaceState.raceEndAt);
+}
 
-server.listen(PORT, "0.0.0.0", () => {
-  console.log(`Server running on port ${PORT}`)
-})
+// Counts down every second and emits timer updates. Ends the race automatically when time runs out.
+function startCountdown(io) {
+    if (raceTimer) {
+        clearInterval(raceTimer);
+        raceTimer = null;
+    }
+
+    if (!db.currentRaceState.raceEndAt && db.currentRaceState.timeLeft > 0) {
+        // Backward compatibility: recover using currently stored timeLeft.
+        db.currentRaceState.raceEndAt = Date.now() + (db.currentRaceState.timeLeft * 1000);
+    }
+
+    db.currentRaceState.isActive = true;
+    syncCurrentTimeLeft();
+
+    raceTimer = setInterval(() => {
+        syncCurrentTimeLeft();
+        if (db.currentRaceState.timeLeft > 0) {
+            io.emit('timer:update', { timeLeft: db.currentRaceState.timeLeft });
+        } else {
+            clearInterval(raceTimer);
+            raceTimer = null;
+
+            db.currentRaceState.isActive = false;
+            db.currentRaceState.timeLeft = 0;
+            db.currentRaceState.currentMode = 'finished';
+            db.currentRaceState.raceEndAt = null;
+
+            const session = db.sessions.find(s => s.id === db.currentRaceState.currentRaceId);
+            if (session) session.status = 'finished';
+
+            io.emit('race:finished');
+            io.emit('race:flag-updated', { status: 'finished' });
+            io.emit('data:updated', db.sessions);
+
+            saveData(db);
+            console.log("Race finished: time is up.");
+        }
+    }, 1000);
+}
+
+// Clears the active countdown interval.
+function stopCountdown() {
+    if (raceTimer) {
+        clearInterval(raceTimer);
+        raceTimer = null;
+    }
+}
+
+// Resume race if server restarted during an active session
+if (db.currentRaceState && db.currentRaceState.isActive) {
+    if (!db.currentRaceState.raceEndAt && db.currentRaceState.timeLeft > 0) {
+        // Backward compatibility for old persisted format.
+        db.currentRaceState.raceEndAt = Date.now() + (db.currentRaceState.timeLeft * 1000);
+    }
+    syncCurrentTimeLeft();
+
+    if (db.currentRaceState.timeLeft > 0) {
+        console.log(`Resuming active race: ${db.currentRaceState.timeLeft}s remaining.`);
+        startCountdown(io);
+    } else {
+        db.currentRaceState.isActive = false;
+        db.currentRaceState.timeLeft = 0;
+        db.currentRaceState.currentMode = 'finished';
+        db.currentRaceState.raceEndAt = null;
+        const session = db.sessions.find(s => s.id === db.currentRaceState.currentRaceId);
+        if (session) session.status = 'finished';
+        saveData(db);
+        console.log('Recovered race had already expired while server was offline.');
+    }
+}
+
+const requiredKeys = ['RECEPTIONIST_KEY', 'OBSERVER_KEY', 'SAFETY_KEY'];
+requiredKeys.forEach(key => {
+    if (!process.env[key] || process.env[key].trim() === "") {
+        console.error(`ERROR: Environment variable "${key}" is missing or empty.`);
+        process.exit(1);
+    }
+});
+
+const raceDuration = process.env.NODE_ENV === 'dev' ? 60 : 600;
+console.log(`Server started in ${process.env.NODE_ENV || 'production'} mode. Race duration: ${raceDuration}s.`);
+
+app.use(express.static(path.join(__dirname, '../public')));
+app.use(express.json());
+
+app.get('/', (req, res) => res.sendFile(path.join(__dirname, '../public/index.html')));
+app.get('/front-desk', (req, res) => res.sendFile(path.join(__dirname, '../public/front-desk.html')));
+app.get('/race-control', (req, res) => res.sendFile(path.join(__dirname, '../public/race-control.html')));
+app.get('/lap-line-tracker', (req, res) => res.sendFile(path.join(__dirname, '../public/lap-line-tracker.html')));
+app.get('/leader-board', (req, res) => res.sendFile(path.join(__dirname, '../public/leader-board.html')));
+app.get('/next-race', (req, res) => res.sendFile(path.join(__dirname, '../public/next-race.html')));
+app.get('/race-countdown', (req, res) => res.sendFile(path.join(__dirname, '../public/race-countdown.html')));
+app.get('/race-flags', (req, res) => res.sendFile(path.join(__dirname, '../public/race-flags.html')));
+
+const PORT = process.env.PORT || 3000;
+server.listen(PORT, () => {
+    console.log(`Beachside Racetrack server running on port ${PORT}`);
+});
+
+io.on('connection', (socket) => {
+    syncCurrentTimeLeft();
+    socket.emit('data:updated', db.sessions);
+    socket.emit('race:state', db.currentRaceState);
+
+    // --- AUTHENTICATION ---
+    socket.on('auth:check', ({ key, role }) => {
+        const envKeyMap = {
+            receptionist: 'RECEPTIONIST_KEY',
+            observer: 'OBSERVER_KEY',
+            safety: 'SAFETY_KEY'
+        };
+        const correctKey = process.env[envKeyMap[role]];
+        setTimeout(() => {
+            if (key === correctKey) {
+                socket.emit('auth:success');
+            } else {
+                socket.emit('auth:error', { message: 'Invalid access key' });
+            }
+        }, 500);
+    });
+
+    // --- RACE CONTROL ---
+    socket.on('race:start', ({ sessionId }) => {
+        const session = db.sessions.find(s => s.id === sessionId);
+        if (!session) {
+            socket.emit('race:error', { message: 'Session not found.' });
+            return;
+        }
+        if (session.drivers.length === 0) {
+            socket.emit('race:error', { message: 'This session has no drivers. Cannot start a race.' });
+            return;
+        }
+
+        session.status = 'active';
+        db.currentRaceState = {
+            isActive: true,
+            timeLeft: raceDuration,
+            currentRaceId: sessionId,
+            currentMode: 'safe',
+            raceEndAt: Date.now() + (raceDuration * 1000)
+        };
+
+        saveData(db);
+        io.emit('data:updated', db.sessions);
+        io.emit('race:started', { sessionId: session.id, mode: 'safe' });
+        io.emit('race:flag-updated', { status: 'safe' });
+        startCountdown(io);
+    });
+
+    socket.on('race:change-mode', ({ mode }) => {
+        if (db.currentRaceState.currentMode === 'finished') {
+            socket.emit('race:error', { message: 'Race is already finished.' });
+            return;
+        }
+
+        db.currentRaceState.currentMode = mode;
+
+        if (mode === 'finished') {
+            db.currentRaceState.isActive = false;
+            db.currentRaceState.timeLeft = 0;
+            db.currentRaceState.raceEndAt = null;
+            stopCountdown();
+            const session = db.sessions.find(s => s.id === db.currentRaceState.currentRaceId);
+            if (session) session.status = 'finished';
+            io.emit('race:finished');
+        }
+
+        saveData(db);
+        io.emit('race:flag-updated', { status: mode });
+    });
+
+    socket.on('race:end-session', () => {
+        if (db.currentRaceState.currentMode !== 'finished') {
+            socket.emit('race:error', { message: 'Finish the race first.' });
+            return;
+        }
+
+        const finishedSession = db.sessions.find(s => s.id === db.currentRaceState.currentRaceId);
+        const sessionIndex = db.sessions.findIndex(s => s.id === db.currentRaceState.currentRaceId);
+        if (sessionIndex !== -1) db.sessions[sessionIndex].status = 'ended';
+
+        if (finishedSession) {
+            io.emit('race:next-session', { proceedToPaddock: true, session: finishedSession });
+        }
+
+        stopCountdown();
+        db.currentRaceState = {
+            isActive: false,
+            timeLeft: raceDuration,
+            currentRaceId: null,
+            currentMode: 'danger',
+            raceEndAt: null
+        };
+
+        saveData(db);
+        io.emit('data:updated', db.sessions);
+        io.emit('race:session-ended');
+        io.emit('race:flag-updated', { status: 'danger' });
+    });
+
+    // --- LAP TRACKING ---
+    socket.on('lap:register', ({ carNumber }) => {
+        const activeSession = db.sessions.find(s => s.status === 'active');
+        if (activeSession) {
+            const driver = activeSession.drivers.find(d => d.car === parseInt(carNumber));
+            if (driver) {
+                if (!driver.laps) driver.laps = [];
+                driver.laps.push(Date.now());
+                saveData(db);
+                io.emit('data:updated', db.sessions);
+            }
+        }
+    });
+
+    // --- SESSION MANAGEMENT ---
+    socket.on('session:add', (sessionData) => {
+        db.sessions.push({
+            id: Date.now(),
+            name: sessionData.name,
+            status: 'pending',
+            drivers: []
+        });
+        saveData(db);
+        io.emit('data:updated', db.sessions);
+    });
+
+    socket.on('session:remove', ({ id }) => {
+        db.sessions = db.sessions.filter(s => s.id !== id);
+        saveData(db);
+        io.emit('data:updated', db.sessions);
+    });
+
+    // --- STATE SYNC ---
+    socket.on('request:data-refresh', () => {
+        syncCurrentTimeLeft();
+        socket.emit('data:updated', db.sessions);
+        socket.emit('race:state', db.currentRaceState);
+    });
+
+    socket.on('disconnect', () => {
+        console.log('User disconnected:', socket.id);
+    });
+});
+
+carAssignment.register(io, db, saveData);
