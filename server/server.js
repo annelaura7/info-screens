@@ -21,17 +21,20 @@ const app = express()
 const server = http.createServer(app)
 
 const io = new Server(server, {
-    cors: {
-        origin: "*"
-    }
+  cors: {
+    origin: "*"
+  }
 })
 
-app.use(express.static(path.join(__dirname, "../public"), { extensions: ["html"] }))
+const publicDir = path.join(__dirname, "../public")
+// Fix (was public pages referenced /assets paths that were not served, now /assets maps to public folder)
+app.use("/assets", express.static(publicDir))
+app.use(express.static(publicDir, { extensions: ["html"] }))
 
 socketHandlers(io)
 
 const PORT = 3000
 
 server.listen(PORT, "0.0.0.0", () => {
-    console.log(`Server running on port ${PORT}`)
+  console.log(`Server running on port ${PORT}`)
 })

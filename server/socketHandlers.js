@@ -1,134 +1,166 @@
 const raceManager = require("./raceManager")
-const { startTimer } = require("./timer")
+const { startTimer, stopTimer } = require("./timer")
+
+const roleKeyByRole = {
+  receptionist: process.env.RECEPTIONIST_KEY,
+  safety: process.env.SAFETY_KEY,
+  observer: process.env.OBSERVER_KEY
+}
+
+function toLegacyLeaderboard(entries) {
+  return entries.map((entry, index) => ({
+    id: entry.carNumber,
+    name: entry.driverName,
+    laps: entry.currentLap,
+    fastestLap: entry.fastestLapMs,
+    position: index + 1
+  }))
+}
 
 module.exports = function socketHandlers(io) {
+  io.use((socket, next) => {
+    const auth = socket.handshake.auth || {}
+    const token = auth.token
+    const role = auth.role
 
-    // ─── Auth middleware ──────────────────────────────────
-    // Staff interfaces (front-desk, race-control, lap-line-tracker) must
-    // provide a valid key via socket.auth.token.
-    // Public displays (leader-board, next-race, etc.) connect without a token
-    // and are allowed through — they only receive broadcast events.
-    // Wrong keys are rejected after 500ms (as per spec).
+    // Fix (was any token could pass shared validation, now token is validated against the claimed role key)
+    if (!token && !role) {
+      socket.data.role = "public"
+      return next()
+    }
 
-    io.use((socket, next) => {
-        const token = socket.handshake.auth?.token
+    const expectedKey = roleKeyByRole[role]
+    if (expectedKey && token === expectedKey) {
+      socket.data.role = role
+      return next()
+    }
 
-        // No token = public display, allow through
-        if (!token) {
-            return next()
-        }
+    // Fix (was invalid key rejection timing not explicit for all staff routes, now always delayed by 500ms)
+    setTimeout(() => {
+      next(new Error("Invalid access key"))
+    }, 500)
+  })
 
-        const validKeys = [
-            process.env.RECEPTIONIST_KEY,
-            process.env.SAFETY_KEY,
-            process.env.OBSERVER_KEY
-        ]
+  function emitState() {
+    // Fix (was screens listened to different payload contracts, now one broadcast updates all interfaces)
+    const snapshot = raceManager.getPublicSnapshot()
+    io.emit("state_update", snapshot)
+    io.emit("public:state", snapshot)
+    io.emit("timer_update", Math.ceil(snapshot.remainingMs / 1000))
+    io.emit("race_mode_changed", snapshot.raceMode)
+    io.emit("race_state", snapshot.phase)
+    io.emit("leaderboard_update", toLegacyLeaderboard(snapshot.leaderBoard.entries))
+    return snapshot
+  }
 
-        if (validKeys.includes(token)) {
-            next()
-        } else {
-            setTimeout(() => {
-                next(new Error("Invalid access key"))
-            }, 500)
-        }
+  function sendActionError(socket, ack, message) {
+    socket.emit("action_error", message)
+    if (typeof ack === "function") {
+      ack({ ok: false, error: message })
+    }
+  }
+
+  function sendActionSuccess(ack, payload = {}) {
+    if (typeof ack === "function") {
+      ack({ ok: true, ...payload })
+    }
+  }
+
+  function isRole(socket, role) {
+    return socket.data.role === role
+  }
+
+  io.on("connection", (socket) => {
+    const initialSnapshot = raceManager.getPublicSnapshot()
+    socket.emit("state_update", initialSnapshot)
+    socket.emit("public:state", initialSnapshot)
+
+    socket.on("get_state", () => {
+      const snapshot = raceManager.getPublicSnapshot()
+      socket.emit("state_update", snapshot)
+      socket.emit("public:state", snapshot)
     })
 
-    // ─── Connection ───────────────────────────────────────
-
-    io.on("connection", (socket) => {
-
-        console.log("Client connected")
-
-        // Send full state on connect so all interfaces initialise correctly
-        socket.emit("state_update", raceManager.getState())
-
-        // -------------------------------
-        // 👤 Receptionist
-        // -------------------------------
-
-        socket.on("create_session", () => {
-            raceManager.createSession()
-            io.emit("state_update", raceManager.getState())
-        })
-
-        socket.on("add_driver", ({ sessionId, name }) => {
-            raceManager.addDriver(sessionId, name)
-            io.emit("state_update", raceManager.getState())
-        })
-
-        // Tracker requests state after login (handles late joiners)
-        socket.on("get_state", () => {
-            socket.emit("state_update", raceManager.getState())
-        })
-
-        // -------------------------------
-        // 🚦 Safety Official
-        // -------------------------------
-
-        socket.on("start_race", () => {
-            raceManager.startRace()
-            const state = raceManager.getState()
-            startTimer(io, state)
-            io.emit("race_started", state)
-        })
-
-        socket.on("set_mode", (mode) => {
-            const state = raceManager.getState()
-            if (state.raceMode === "finish") return
-            state.raceMode = mode
-            io.emit("race_mode_changed", mode)
-        })
-
-        // -------------------------------
-        // 🏁 Lap Observer
-        // -------------------------------
-
-        socket.on("lap", (carNumber) => {
-            const state = raceManager.getState()
-            const session = raceManager.getCurrentSession()
-
-            if (!session || !state.raceRunning) return
-
-            const driver = session.drivers.find(d => d.car === carNumber)
-            if (!driver) return
-
-            const now = Date.now()
-
-            if (driver.lastLapStart) {
-                const lapTime = now - driver.lastLapStart
-                if (!driver.fastestLap || lapTime < driver.fastestLap) {
-                    driver.fastestLap = lapTime
-                }
-            }
-
-            driver.laps = (driver.laps || 0) + 1
-            driver.lastLapStart = now
-
-            session.drivers.sort((a, b) => {
-                if (a.fastestLap === null) return 1
-                if (b.fastestLap === null) return -1
-                return a.fastestLap - b.fastestLap
-            })
-
-            const leaderboard = session.drivers.map((d, index) => ({
-                id: d.car,
-                name: d.name || `Car ${d.car}`,
-                laps: d.laps,
-                fastestLap: d.fastestLap,
-                position: index + 1
-            }))
-
-            io.emit("leaderboard_update", leaderboard)
-        })
-
-        // -------------------------------
-        // 🔌 Disconnect
-        // -------------------------------
-
-        socket.on("disconnect", () => {
-            console.log("Client disconnected")
-        })
-
+    // Fix (was receptionist actions were not role-scoped, now only receptionist role can mutate queue/drivers)
+    socket.on("create_session", (ack) => {
+      if (!isRole(socket, "receptionist")) return
+      const result = raceManager.createSession()
+      if (!result.ok) return sendActionError(socket, ack, result.error)
+      emitState()
+      sendActionSuccess(ack, { session: result.session })
     })
 
+    socket.on("delete_session", ({ sessionId } = {}, ack) => {
+      if (!isRole(socket, "receptionist")) return
+      const result = raceManager.deleteSession(sessionId)
+      if (!result.ok) return sendActionError(socket, ack, result.error)
+      emitState()
+      sendActionSuccess(ack)
+    })
+
+    socket.on("add_driver", ({ sessionId, name, carNumber } = {}, ack) => {
+      if (!isRole(socket, "receptionist")) return
+      const result = raceManager.addDriver(sessionId, name, carNumber)
+      if (!result.ok) return sendActionError(socket, ack, result.error)
+      emitState()
+      sendActionSuccess(ack, { driver: result.driver })
+    })
+
+    socket.on("edit_driver", ({ sessionId, driverId, name, carNumber } = {}, ack) => {
+      if (!isRole(socket, "receptionist")) return
+      const result = raceManager.editDriver(sessionId, driverId, { name, carNumber })
+      if (!result.ok) return sendActionError(socket, ack, result.error)
+      emitState()
+      sendActionSuccess(ack, { driver: result.driver })
+    })
+
+    socket.on("remove_driver", ({ sessionId, driverId } = {}, ack) => {
+      if (!isRole(socket, "receptionist")) return
+      const result = raceManager.removeDriver(sessionId, driverId)
+      if (!result.ok) return sendActionError(socket, ack, result.error)
+      emitState()
+      sendActionSuccess(ack)
+    })
+
+    // Fix (was start race did not synchronize all clients from one source of truth, now emits unified snapshot)
+    socket.on("start_race", (ack) => {
+      if (!isRole(socket, "safety")) return
+      const result = raceManager.startRace()
+      if (!result.ok) return sendActionError(socket, ack, result.error)
+      startTimer(io, raceManager, emitState)
+      const snapshot = emitState()
+      io.emit("race_started", snapshot)
+      sendActionSuccess(ack)
+    })
+
+    socket.on("set_mode", (mode, ack) => {
+      if (!isRole(socket, "safety")) return
+      const result = raceManager.setRaceMode(mode)
+      if (!result.ok) return sendActionError(socket, ack, result.error)
+      if (mode === "finish") {
+        stopTimer()
+      }
+      emitState()
+      sendActionSuccess(ack)
+    })
+
+    // Fix (was session end transition was missing server-side command path, now explicit end_session event exists)
+    socket.on("end_session", (ack) => {
+      if (!isRole(socket, "safety")) return
+      const result = raceManager.endCurrentSession()
+      if (!result.ok) return sendActionError(socket, ack, result.error)
+      stopTimer()
+      const snapshot = emitState()
+      io.emit("session_ended", snapshot)
+      sendActionSuccess(ack)
+    })
+
+    socket.on("lap", (carNumber, ack) => {
+      if (!isRole(socket, "observer")) return
+      const result = raceManager.recordLap(carNumber)
+      if (!result.ok) return sendActionError(socket, ack, result.error)
+      emitState()
+      sendActionSuccess(ack)
+    })
+  })
 }

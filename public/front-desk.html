@@ -1,0 +1,531 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Front Desk</title>
+    <style>
+      :root {
+        --bg: #0b1118;
+        --panel: #122130;
+        --panel-soft: #182c3f;
+        --line: #2f4a63;
+        --text: #e5f0fa;
+        --muted: #8ea8be;
+        --ok: #2dbf75;
+        --danger: #e05656;
+        --warn: #f2b63f;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        font-family: "Segoe UI", Tahoma, sans-serif;
+        color: var(--text);
+        background: radial-gradient(circle at 20% 0%, #16324b, var(--bg) 36%) fixed;
+      }
+
+      [hidden] {
+        display: none !important;
+      }
+
+      .login-wrap {
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        padding: 1rem;
+      }
+
+      .login-card {
+        width: min(420px, 95vw);
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 1.2rem;
+      }
+
+      .login-card h1 {
+        margin: 0 0 0.5rem;
+      }
+
+      .login-card p {
+        margin: 0 0 1rem;
+        color: var(--muted);
+      }
+
+      input,
+      button {
+        font: inherit;
+      }
+
+      .key-row {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 0.6rem;
+      }
+
+      .key-row input {
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: #0f1a26;
+        color: var(--text);
+        padding: 0.7rem;
+      }
+
+      .btn {
+        border: 1px solid transparent;
+        border-radius: 10px;
+        padding: 0.65rem 0.95rem;
+        font-weight: 700;
+        cursor: pointer;
+      }
+
+      .btn-primary {
+        background: #2d78c4;
+        color: #fff;
+      }
+
+      .btn-soft {
+        background: #1b3348;
+        border-color: var(--line);
+        color: var(--text);
+      }
+
+      .btn-danger {
+        background: #5a2222;
+        border-color: #873535;
+        color: #ffd7d7;
+      }
+
+      .error {
+        min-height: 1.2rem;
+        margin-top: 0.7rem;
+        color: #ff9f9f;
+      }
+
+      .app {
+        padding: 1rem;
+      }
+
+      .top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        flex-wrap: wrap;
+        margin-bottom: 1rem;
+      }
+
+      .title {
+        margin: 0;
+      }
+
+      .status {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        padding: 0.3rem 0.75rem;
+      }
+
+      .dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: var(--ok);
+      }
+
+      .message {
+        min-height: 1.4rem;
+        margin-bottom: 0.7rem;
+        color: var(--warn);
+      }
+
+      .section {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 0.9rem;
+      }
+
+      .section h2 {
+        margin: 0 0 0.65rem;
+        font-size: 1.15rem;
+      }
+
+      .header-actions {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.7rem;
+        margin-bottom: 0.7rem;
+        flex-wrap: wrap;
+      }
+
+      .sessions {
+        display: grid;
+        gap: 0.8rem;
+      }
+
+      .session-card {
+        background: var(--panel-soft);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 0.8rem;
+      }
+
+      .session-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.7rem;
+        margin-bottom: 0.6rem;
+      }
+
+      .session-title {
+        margin: 0;
+      }
+
+      .drivers {
+        width: 100%;
+        border-collapse: collapse;
+        margin-bottom: 0.6rem;
+      }
+
+      .drivers th,
+      .drivers td {
+        text-align: left;
+        padding: 0.45rem;
+        border-bottom: 1px solid #29435a;
+      }
+
+      .drivers th {
+        color: var(--muted);
+        font-size: 0.85rem;
+      }
+
+      .driver-actions {
+        display: flex;
+        gap: 0.35rem;
+      }
+
+      .driver-actions .btn {
+        padding: 0.35rem 0.55rem;
+        font-size: 0.85rem;
+      }
+
+      .add-driver-row {
+        display: grid;
+        grid-template-columns: 1fr 120px auto;
+        gap: 0.45rem;
+      }
+
+      .add-driver-row input {
+        border: 1px solid var(--line);
+        border-radius: 9px;
+        background: #102233;
+        color: var(--text);
+        padding: 0.5rem;
+      }
+
+      .empty {
+        color: var(--muted);
+      }
+
+      @media (max-width: 760px) {
+        .add-driver-row {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <section id="loginView" class="login-wrap">
+      <div class="login-card">
+        <h1>Front Desk</h1>
+        <p>Receptionist access key is required.</p>
+        <div class="key-row">
+          <input id="keyInput" type="password" placeholder="Enter receptionist key" />
+          <button class="btn btn-primary" id="loginBtn" type="button">Login</button>
+        </div>
+        <div id="loginError" class="error"></div>
+      </div>
+    </section>
+
+    <main id="appView" class="app" hidden>
+      <div class="top">
+        <h1 class="title">Receptionist Panel</h1>
+        <div class="status"><span class="dot"></span> Connected</div>
+      </div>
+
+      <div id="message" class="message"></div>
+
+      <section class="section">
+        <div class="header-actions">
+          <h2>Upcoming Race Sessions</h2>
+          <button id="addSessionBtn" class="btn btn-primary" type="button">Add Session</button>
+        </div>
+
+        <p id="activeInfo" class="empty"></p>
+        <div id="sessions" class="sessions"></div>
+      </section>
+    </main>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+      let socket = null;
+      let latestState = null;
+
+      const loginView = document.getElementById("loginView");
+      const appView = document.getElementById("appView");
+      const keyInput = document.getElementById("keyInput");
+      const loginBtn = document.getElementById("loginBtn");
+      const loginError = document.getElementById("loginError");
+      const sessionsEl = document.getElementById("sessions");
+      const messageEl = document.getElementById("message");
+      const activeInfoEl = document.getElementById("activeInfo");
+      const addSessionBtn = document.getElementById("addSessionBtn");
+
+      function showMessage(text, isError = false) {
+        messageEl.textContent = text || "";
+        messageEl.style.color = isError ? "#ff9f9f" : "#f2b63f";
+      }
+
+      function emitWithAck(eventName, payload = {}) {
+        return new Promise((resolve) => {
+          socket.emit(eventName, payload, (response) => {
+            resolve(response || { ok: true });
+          });
+        });
+      }
+
+      function render(state) {
+        latestState = state;
+        // Fix (was front-desk route unavailable, now receptionist renders live upcoming sessions from state_update)
+        const upcoming = Array.isArray(state.upcomingSessions) ? state.upcomingSessions : [];
+
+        if (state.currentRace && state.currentRace.sessionLabel) {
+          activeInfoEl.textContent = `Active race: ${state.currentRace.sessionLabel}. This session is locked for editing.`;
+        } else {
+          activeInfoEl.textContent = "No active race at the moment.";
+        }
+
+        sessionsEl.innerHTML = "";
+        if (upcoming.length === 0) {
+          const empty = document.createElement("p");
+          empty.className = "empty";
+          empty.textContent = "No upcoming races. Add a new session to continue.";
+          sessionsEl.appendChild(empty);
+          return;
+        }
+
+        for (const session of upcoming) {
+          const card = document.createElement("article");
+          card.className = "session-card";
+
+          const header = document.createElement("div");
+          header.className = "session-head";
+          header.innerHTML = `
+            <h3 class="session-title">${session.label}</h3>
+            <button class="btn btn-danger" type="button" data-delete-session="${session.id}">Delete Session</button>
+          `;
+          card.appendChild(header);
+
+          const table = document.createElement("table");
+          table.className = "drivers";
+
+          const thead = document.createElement("thead");
+          thead.innerHTML = "<tr><th>Car</th><th>Driver</th><th>Actions</th></tr>";
+          table.appendChild(thead);
+
+          const tbody = document.createElement("tbody");
+          if (!session.drivers || session.drivers.length === 0) {
+            const row = document.createElement("tr");
+            row.innerHTML = '<td colspan="3" class="empty">No drivers assigned yet.</td>';
+            tbody.appendChild(row);
+          } else {
+            for (const driver of session.drivers) {
+              const row = document.createElement("tr");
+              row.innerHTML = `
+                <td>#${driver.carNumber}</td>
+                <td>${driver.driverName}</td>
+                <td>
+                  <div class="driver-actions">
+                    <button class="btn btn-soft" type="button" data-edit-driver="${session.id}:${driver.driverId}">Edit</button>
+                    <button class="btn btn-danger" type="button" data-remove-driver="${session.id}:${driver.driverId}">Remove</button>
+                  </div>
+                </td>
+              `;
+              tbody.appendChild(row);
+            }
+          }
+
+          table.appendChild(tbody);
+          card.appendChild(table);
+
+          const addRow = document.createElement("div");
+          addRow.className = "add-driver-row";
+          addRow.innerHTML = `
+            <input type="text" placeholder="Driver name" data-driver-name="${session.id}" />
+            <input type="number" min="1" placeholder="Car # (optional)" data-driver-car="${session.id}" />
+            <button class="btn btn-primary" type="button" data-add-driver="${session.id}">Add Driver</button>
+          `;
+
+          card.appendChild(addRow);
+          sessionsEl.appendChild(card);
+        }
+      }
+
+      async function handleSessionDelete(sessionId) {
+        if (!confirm("Delete this session?")) return;
+        const response = await emitWithAck("delete_session", { sessionId: Number(sessionId) });
+        if (!response.ok) {
+          showMessage(response.error || "Could not delete session.", true);
+        }
+      }
+
+      async function handleDriverAdd(sessionId) {
+        const nameInput = document.querySelector(`[data-driver-name="${sessionId}"]`);
+        const carInput = document.querySelector(`[data-driver-car="${sessionId}"]`);
+        const name = nameInput.value.trim();
+        const carNumber = carInput.value.trim();
+
+        if (!name) {
+          showMessage("Driver name is required.", true);
+          return;
+        }
+
+        // Fix (was no controlled add-driver flow for this route, now add_driver goes through server validation)
+        const response = await emitWithAck("add_driver", {
+          sessionId: Number(sessionId),
+          name,
+          carNumber: carNumber ? Number(carNumber) : null
+        });
+
+        if (!response.ok) {
+          showMessage(response.error || "Could not add driver.", true);
+          return;
+        }
+
+        nameInput.value = "";
+        carInput.value = "";
+        showMessage("");
+      }
+
+      async function handleDriverRemove(sessionId, driverId) {
+        const response = await emitWithAck("remove_driver", {
+          sessionId: Number(sessionId),
+          driverId: Number(driverId)
+        });
+
+        if (!response.ok) {
+          showMessage(response.error || "Could not remove driver.", true);
+        }
+      }
+
+      async function handleDriverEdit(sessionId, driverId) {
+        const session = latestState.upcomingSessions.find((item) => item.id === Number(sessionId));
+        if (!session) return;
+
+        const driver = session.drivers.find((item) => item.driverId === Number(driverId));
+        if (!driver) return;
+
+        const nextName = prompt("Driver name", driver.driverName);
+        if (nextName === null) return;
+
+        const nextCar = prompt("Car number", String(driver.carNumber));
+        if (nextCar === null) return;
+
+        const response = await emitWithAck("edit_driver", {
+          sessionId: Number(sessionId),
+          driverId: Number(driverId),
+          name: nextName,
+          carNumber: Number(nextCar)
+        });
+
+        if (!response.ok) {
+          showMessage(response.error || "Could not edit driver.", true);
+        }
+      }
+
+      addSessionBtn.addEventListener("click", async () => {
+        const response = await emitWithAck("create_session");
+        if (!response.ok) {
+          showMessage(response.error || "Could not create session.", true);
+        }
+      });
+
+      sessionsEl.addEventListener("click", async (event) => {
+        const addBtn = event.target.closest("[data-add-driver]");
+        if (addBtn) {
+          await handleDriverAdd(addBtn.dataset.addDriver);
+          return;
+        }
+
+        const deleteSessionBtn = event.target.closest("[data-delete-session]");
+        if (deleteSessionBtn) {
+          await handleSessionDelete(deleteSessionBtn.dataset.deleteSession);
+          return;
+        }
+
+        const removeDriverBtn = event.target.closest("[data-remove-driver]");
+        if (removeDriverBtn) {
+          const [sessionId, driverId] = removeDriverBtn.dataset.removeDriver.split(":");
+          await handleDriverRemove(sessionId, driverId);
+          return;
+        }
+
+        const editDriverBtn = event.target.closest("[data-edit-driver]");
+        if (editDriverBtn) {
+          const [sessionId, driverId] = editDriverBtn.dataset.editDriver.split(":");
+          await handleDriverEdit(sessionId, driverId);
+        }
+      });
+
+      function connectFrontDesk() {
+        const token = keyInput.value.trim();
+        loginError.textContent = "";
+
+        if (!token) {
+          loginError.textContent = "Access key is required.";
+          return;
+        }
+
+        // Fix (was staff access could not be scoped to receptionist UI, now socket authenticates with receptionist role)
+        socket = io({ auth: { token, role: "receptionist" } });
+
+        socket.on("connect", () => {
+          loginView.hidden = true;
+          appView.hidden = false;
+          socket.emit("get_state");
+        });
+
+        socket.on("connect_error", () => {
+          loginError.textContent = "Incorrect access key. Try again.";
+          socket.disconnect();
+          socket = null;
+        });
+
+        socket.on("state_update", (state) => {
+          showMessage("");
+          render(state);
+        });
+
+        socket.on("action_error", (message) => {
+          showMessage(message, true);
+        });
+      }
+
+      loginBtn.addEventListener("click", connectFrontDesk);
+      keyInput.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") {
+          connectFrontDesk();
+        }
+      });
+    </script>
+  </body>
+</html>
