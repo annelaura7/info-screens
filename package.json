@@ -1,20 +1,19 @@
 {
   "name": "info-screens",
   "version": "1.0.0",
-  "description": "Racetrack info-screens system",
+  "description": "Real-time race management system for Beachside Racetrack.",
   "main": "server/server.js",
   "scripts": {
     "start": "node server/server.js",
-    "dev": "NODE_ENV=development node server/server.js"
+    "dev": "cross-env NODE_ENV=dev node server/server.js"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
-  "type": "commonjs",
   "dependencies": {
-    "cors": "^2.8.6",
+    "cross-env": "^10.1.0",
     "dotenv": "^17.3.1",
-    "express": "^4.21.2",
+    "express": "^5.2.1",
     "socket.io": "^4.8.3"
   }
 }

@@ -1,60 +1,76 @@
-<!doctype html>
+<!--
+  Public display showing the race countdown timer in large format.
+  Shows the remaining time and the current session name.
+  Updates in real time via Socket.io.
+-->
+
+<!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Race Countdown</title>
-    <link rel="stylesheet" href="/assets/styles/base.css" />
-    <style>
-      .countdown-wrap {
-        display: grid;
-        place-items: center;
-        min-height: calc(100vh - 4rem);
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Race Timer - Beachside Racetrack</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/socket.io/socket.io.js"></script>
+</head>
+
+<body class="page-race-countdown">
+  <button id="fs-btn" class="btn btn-secondary btn-sm fs-btn-left"
+    onclick="document.documentElement.requestFullscreen()">Full Screen</button>
+
+  <div id="status-label">Time Remaining</div>
+  <div id="timer-display">--:--</div>
+
+  <script>
+    const socket = io();
+    const display = document.getElementById('timer-display');
+    const status = document.getElementById('status-label');
+
+    // Converts total seconds into MM:SS format
+    function formatTime(seconds) {
+      const mins = Math.floor(seconds / 60);
+      const secs = seconds % 60;
+      return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+    }
+
+    // --- LISTEN FOR SERVER UPDATES ---
+
+    // Update the countdown every second
+    socket.on('timer:update', (data) => {
+      display.innerText = formatTime(data.timeLeft);
+      display.classList.remove('finished');
+      status.innerText = "Race in Progress";
+    });
+
+    // Handle the end of the race
+    socket.on('race:finished', () => {
+      display.innerText = "00:00";
+      display.classList.add('finished');
+      status.innerText = "Race Finished";
+    });
+
+    // Reset display if a new session starts
+    socket.on('race:started', () => {
+      status.innerText = "Ready to start";
+    });
+
+    // --- PERSISTENCE SYNC ---
+    // Immediate state sync upon reconnection.
+    // Ensures the display catches up if the server restarts.
+    socket.on('connect', () => {
+      socket.emit('request:data-refresh');
+    });
+
+    // Sync full race state to recover timer position immediately.
+    socket.on('race:state', (state) => {
+      if (state.isActive && state.timeLeft > 0) {
+        display.innerText = formatTime(state.timeLeft);
+        status.innerText = "Race in Progress";
+        display.classList.remove('finished');
       }
-      .clock {
-        font-family: "Bebas Neue", Impact, sans-serif;
-        font-size: clamp(8rem, 25vw, 18rem);
-        line-height: 0.9;
-        letter-spacing: 0.05em;
-      }
-      .phase {
-        margin-top: 0.8rem;
-        font-size: clamp(1.3rem, 2.4vw, 2rem);
-        font-weight: 700;
-      }
-      .progress {
-        margin-top: 1.2rem;
-        width: min(900px, 90vw);
-        height: 18px;
-        border-radius: 999px;
-        border: 1px solid rgba(168, 219, 255, 0.28);
-        background: rgba(7, 18, 28, 0.82);
-        overflow: hidden;
-      }
-      .progress > span {
-        display: block;
-        height: 100%;
-        width: 0;
-        background: linear-gradient(90deg, #ff8a00, #ffe5b2);
-        transition: width 300ms linear;
-      }
-    </style>
-  </head>
-  <body>
-    <div class="toolbar"><button class="fullscreen-btn" data-fullscreen>Full screen</button></div>
-    <main class="screen-wrap countdown-wrap">
-      <div style="text-align: center">
-        <h1 class="title">Race Countdown</h1>
-        <div id="clock" class="clock">10:00</div>
-        <div id="phase" class="phase muted">Waiting for race</div>
-        <div class="progress"><span id="bar"></span></div>
-      </div>
-    </main>
-    <div class="status-offline">Connection lost. Waiting for server...</div>
-    <script src="/socket.io/socket.io.js"></script>
-    <script src="/assets/js/formatters.js"></script>
-    <script src="/assets/js/socket-state.js"></script>
-    <script src="/assets/js/fullscreen.js"></script>
-    <script src="/assets/js/race-countdown.js"></script>
-  </body>
+    });
+  </script>
+</body>
+
 </html>
