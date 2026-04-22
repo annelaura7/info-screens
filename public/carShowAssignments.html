@@ -1,0 +1,1128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Car Show Assignment Planner</title>
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@300;400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+    <style>
+        :root {
+          --bg: #0a0a08;
+          --surface: #111110;
+          --surface2: #1a1a17;
+          --border: #2a2a24;
+          --accent: #e8c84a;
+          --accent2: #c44a2a;
+          --text: #f0ede4;
+          --muted: #6b6b5e;
+          --muscle: #c44a2a;
+          --classic: #4a7ec4;
+          --exotic: #8b4ac4;
+          --custom: #4ac47e;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+          background: var(--bg);
+          color: var(--text);
+          font-family: 'DM Mono', monospace;
+          min-height: 100vh;
+          overflow-x: hidden;
+        }
+
+        /* HEADER */
+        header {
+          border-bottom: 1px solid var(--border);
+          padding: 0 2rem;
+          position: sticky;
+          top: 0;
+          background: rgba(10,10,8,0.95);
+          backdrop-filter: blur(12px);
+          z-index: 100;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          height: 64px;
+        }
+
+        .logo {
+          display: flex;
+          align-items: baseline;
+          gap: 0.5rem;
+        }
+
+        .logo-main {
+          font-family: 'Bebas Neue', sans-serif;
+          font-size: 1.8rem;
+          letter-spacing: 0.08em;
+          color: var(--accent);
+        }
+
+        .logo-sub {
+          font-size: 0.65rem;
+          color: var(--muted);
+          letter-spacing: 0.2em;
+          text-transform: uppercase;
+        }
+
+        .header-stats {
+          display: flex;
+          gap: 2rem;
+        }
+
+        .stat {
+          text-align: right;
+        }
+
+        .stat-num {
+          font-family: 'Bebas Neue', sans-serif;
+          font-size: 1.4rem;
+          color: var(--accent);
+          line-height: 1;
+        }
+
+        .stat-label {
+          font-size: 0.55rem;
+          color: var(--muted);
+          letter-spacing: 0.15em;
+          text-transform: uppercase;
+        }
+
+        /* LAYOUT */
+        .app {
+          display: grid;
+          grid-template-columns: 340px 1fr;
+          min-height: calc(100vh - 64px);
+        }
+
+        /* SIDEBAR */
+        .sidebar {
+          border-right: 1px solid var(--border);
+          padding: 1.5rem;
+          display: flex;
+          flex-direction: column;
+          gap: 1.5rem;
+          overflow-y: auto;
+          max-height: calc(100vh - 64px);
+        }
+
+        .section-label {
+          font-size: 0.6rem;
+          letter-spacing: 0.25em;
+          text-transform: uppercase;
+          color: var(--muted);
+          margin-bottom: 0.75rem;
+        }
+
+        /* REGISTRATION FORM */
+        .form-block {
+          background: var(--surface);
+          border: 1px solid var(--border);
+          border-radius: 4px;
+          padding: 1.25rem;
+        }
+
+        .form-title {
+          font-family: 'Bebas Neue', sans-serif;
+          font-size: 1.1rem;
+          letter-spacing: 0.1em;
+          color: var(--accent);
+          margin-bottom: 1rem;
+        }
+
+        .field {
+          margin-bottom: 0.75rem;
+        }
+
+        label {
+          display: block;
+          font-size: 0.6rem;
+          letter-spacing: 0.15em;
+          text-transform: uppercase;
+          color: var(--muted);
+          margin-bottom: 0.3rem;
+        }
+
+        input, select, textarea {
+          width: 100%;
+          background: var(--surface2);
+          border: 1px solid var(--border);
+          border-radius: 2px;
+          color: var(--text);
+          font-family: 'DM Mono', monospace;
+          font-size: 0.78rem;
+          padding: 0.5rem 0.65rem;
+          outline: none;
+          transition: border-color 0.15s;
+        }
+
+        input:focus, select:focus, textarea:focus {
+          border-color: var(--accent);
+        }
+
+        select option {
+          background: var(--surface2);
+        }
+
+        .field-row {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 0.5rem;
+        }
+
+        textarea { resize: vertical; min-height: 60px; }
+
+        .btn-primary {
+          width: 100%;
+          background: var(--accent);
+          color: var(--bg);
+          border: none;
+          border-radius: 2px;
+          font-family: 'Bebas Neue', sans-serif;
+          font-size: 1rem;
+          letter-spacing: 0.12em;
+          padding: 0.6rem;
+          cursor: pointer;
+          transition: opacity 0.15s, transform 0.1s;
+          margin-top: 0.5rem;
+        }
+
+        .btn-primary:hover { opacity: 0.88; }
+        .btn-primary:active { transform: scale(0.98); }
+
+        /* CATEGORIES */
+        .categories {
+          background: var(--surface);
+          border: 1px solid var(--border);
+          border-radius: 4px;
+          padding: 1.25rem;
+        }
+
+        .category-list {
+          display: flex;
+          flex-direction: column;
+          gap: 0.5rem;
+        }
+
+        .category-item {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          padding: 0.5rem 0.75rem;
+          border-radius: 2px;
+          cursor: pointer;
+          transition: background 0.15s;
+          border: 1px solid transparent;
+        }
+
+        .category-item:hover { background: var(--surface2); }
+        .category-item.active { border-color: var(--accent); background: rgba(232,200,74,0.06); }
+
+        .cat-dot {
+          width: 8px;
+          height: 8px;
+          border-radius: 50%;
+          flex-shrink: 0;
+        }
+
+        .cat-name {
+          font-size: 0.75rem;
+          flex: 1;
+          margin-left: 0.6rem;
+        }
+
+        .cat-count {
+          font-family: 'Bebas Neue', sans-serif;
+          font-size: 1rem;
+          color: var(--muted);
+        }
+
+        /* CONSIDERATIONS */
+        .considerations {
+          background: var(--surface);
+          border: 1px solid var(--border);
+          border-radius: 4px;
+          padding: 1.25rem;
+        }
+
+        .consideration-item {
+          display: flex;
+          gap: 0.6rem;
+          align-items: flex-start;
+          padding: 0.5rem 0;
+          border-bottom: 1px solid var(--border);
+          font-size: 0.7rem;
+          color: var(--muted);
+          line-height: 1.5;
+        }
+
+        .consideration-item:last-child { border-bottom: none; }
+
+        .c-icon {
+          font-size: 0.85rem;
+          flex-shrink: 0;
+          margin-top: 0.05rem;
+        }
+
+        /* MAIN GRID */
+        .main {
+          padding: 1.5rem;
+          overflow-y: auto;
+          max-height: calc(100vh - 64px);
+        }
+
+        .main-header {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          margin-bottom: 1.5rem;
+        }
+
+        .view-title {
+          font-family: 'Bebas Neue', sans-serif;
+          font-size: 1.6rem;
+          letter-spacing: 0.08em;
+        }
+
+        .view-controls {
+          display: flex;
+          gap: 0.5rem;
+        }
+
+        .btn-view {
+          background: none;
+          border: 1px solid var(--border);
+          color: var(--muted);
+          font-family: 'DM Mono', monospace;
+          font-size: 0.65rem;
+          letter-spacing: 0.1em;
+          padding: 0.35rem 0.7rem;
+          border-radius: 2px;
+          cursor: pointer;
+          transition: all 0.15s;
+          text-transform: uppercase;
+        }
+
+        .btn-view.active, .btn-view:hover {
+          border-color: var(--accent);
+          color: var(--accent);
+        }
+
+        /* GRID VIEW */
+        .spots-grid {
+          display: grid;
+          grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+          gap: 1rem;
+        }
+
+        .spot-card {
+          background: var(--surface);
+          border: 1px solid var(--border);
+          border-radius: 4px;
+          overflow: hidden;
+          transition: border-color 0.2s, transform 0.2s;
+          cursor: pointer;
+          position: relative;
+        }
+
+        .spot-card:hover {
+          border-color: var(--accent);
+          transform: translateY(-2px);
+        }
+
+        .spot-card.occupied { border-left: 3px solid var(--accent2); }
+        .spot-card.drag-over { border-color: var(--accent); background: rgba(232,200,74,0.05); }
+
+        .spot-header {
+          padding: 0.75rem 1rem 0.5rem;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          border-bottom: 1px solid var(--border);
+        }
+
+        .spot-num {
+          font-family: 'Bebas Neue', sans-serif;
+          font-size: 1.5rem;
+          color: var(--accent);
+          line-height: 1;
+        }
+
+        .spot-category-badge {
+          font-size: 0.55rem;
+          letter-spacing: 0.12em;
+          text-transform: uppercase;
+          padding: 0.2rem 0.5rem;
+          border-radius: 1px;
+          font-weight: 500;
+        }
+
+        .spot-body {
+          padding: 0.75rem 1rem;
+          min-height: 80px;
+        }
+
+        .spot-empty {
+          color: var(--muted);
+          font-size: 0.65rem;
+          letter-spacing: 0.1em;
+          text-transform: uppercase;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          height: 60px;
+          border: 1px dashed var(--border);
+          border-radius: 2px;
+        }
+
+        .car-assigned {
+          display: flex;
+          flex-direction: column;
+          gap: 0.3rem;
+        }
+
+        .car-make-model {
+          font-family: 'Instrument Serif', serif;
+          font-size: 1rem;
+          line-height: 1.2;
+        }
+
+        .car-year {
+          font-family: 'Bebas Neue', sans-serif;
+          font-size: 1.1rem;
+          color: var(--muted);
+        }
+
+        .car-owner {
+          font-size: 0.65rem;
+          color: var(--muted);
+          letter-spacing: 0.05em;
+        }
+
+        .car-notes {
+          font-size: 0.62rem;
+          color: var(--muted);
+          font-style: italic;
+          margin-top: 0.25rem;
+          border-top: 1px solid var(--border);
+          padding-top: 0.3rem;
+        }
+
+        .spot-features {
+          padding: 0 1rem 0.75rem;
+          display: flex;
+          gap: 0.4rem;
+          flex-wrap: wrap;
+        }
+
+        .feature-tag {
+          font-size: 0.55rem;
+          letter-spacing: 0.1em;
+          text-transform: uppercase;
+          color: var(--muted);
+          border: 1px solid var(--border);
+          padding: 0.15rem 0.4rem;
+          border-radius: 1px;
+        }
+
+        .btn-remove {
+          position: absolute;
+          top: 0.5rem;
+          right: 0.5rem;
+          background: none;
+          border: none;
+          color: var(--muted);
+          cursor: pointer;
+          font-size: 0.8rem;
+          opacity: 0;
+          transition: opacity 0.15s, color 0.15s;
+          line-height: 1;
+        }
+
+        .spot-card:hover .btn-remove { opacity: 1; }
+        .btn-remove:hover { color: var(--accent2); }
+
+        /* QUEUE */
+        .queue-section {
+          margin-top: 2rem;
+          border-top: 1px solid var(--border);
+          padding-top: 1.5rem;
+        }
+
+        .queue-label {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          margin-bottom: 1rem;
+        }
+
+        .queue-list {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 0.6rem;
+        }
+
+        .queue-car {
+          background: var(--surface);
+          border: 1px solid var(--border);
+          border-radius: 3px;
+          padding: 0.5rem 0.8rem;
+          cursor: grab;
+          transition: border-color 0.15s, transform 0.15s;
+          display: flex;
+          align-items: center;
+          gap: 0.5rem;
+        }
+
+        .queue-car:hover {
+          border-color: var(--accent);
+          transform: translateY(-1px);
+        }
+
+        .queue-car.dragging {
+          opacity: 0.5;
+          cursor: grabbing;
+        }
+
+        .queue-car-name {
+          font-family: 'Instrument Serif', serif;
+          font-size: 0.85rem;
+        }
+
+        .queue-car-cat {
+          width: 6px;
+          height: 6px;
+          border-radius: 50%;
+          flex-shrink: 0;
+        }
+
+        /* LAYOUT MAP VIEW */
+        .layout-view {
+          display: none;
+        }
+
+        .layout-view.active {
+          display: block;
+        }
+
+        .grid-view {
+          display: block;
+        }
+
+        .grid-view.hidden {
+          display: none;
+        }
+
+        /* LAYOUT GRID */
+        .layout-grid {
+          display: grid;
+          grid-template-columns: repeat(5, 1fr);
+          gap: 0.6rem;
+          padding: 1rem;
+          background: var(--surface);
+          border: 1px solid var(--border);
+          border-radius: 4px;
+          position: relative;
+        }
+
+        .layout-label {
+          text-align: center;
+          font-size: 0.55rem;
+          letter-spacing: 0.2em;
+          color: var(--muted);
+          text-transform: uppercase;
+          padding: 0.3rem;
+          background: var(--surface2);
+          border-radius: 2px;
+          grid-column: 1 / -1;
+        }
+
+        .layout-spot {
+          aspect-ratio: 1.6;
+          border: 1px solid var(--border);
+          border-radius: 2px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          font-family: 'Bebas Neue', sans-serif;
+          font-size: 0.9rem;
+          color: var(--muted);
+          cursor: pointer;
+          transition: all 0.15s;
+          flex-direction: column;
+          gap: 0.1rem;
+          position: relative;
+          overflow: hidden;
+        }
+
+        .layout-spot.occupied {
+          color: var(--text);
+        }
+
+        .layout-spot::before {
+          content: '';
+          position: absolute;
+          inset: 0;
+          opacity: 0;
+          transition: opacity 0.15s;
+        }
+
+        .layout-spot.occupied::before {
+          opacity: 0.12;
+        }
+
+        .layout-spot:hover { border-color: var(--accent); }
+
+        .layout-spot-num {
+          font-size: 1.1rem;
+          line-height: 1;
+        }
+
+        .layout-spot-name {
+          font-family: 'DM Mono', monospace;
+          font-size: 0.45rem;
+          letter-spacing: 0.05em;
+          opacity: 0.8;
+          text-align: center;
+          padding: 0 0.2rem;
+          line-height: 1.3;
+        }
+
+        /* TOAST */
+        .toast {
+          position: fixed;
+          bottom: 1.5rem;
+          right: 1.5rem;
+          background: var(--accent);
+          color: var(--bg);
+          font-family: 'DM Mono', monospace;
+          font-size: 0.72rem;
+          letter-spacing: 0.05em;
+          padding: 0.65rem 1rem;
+          border-radius: 2px;
+          transform: translateY(80px);
+          opacity: 0;
+          transition: all 0.3s cubic-bezier(0.34,1.56,0.64,1);
+          z-index: 999;
+          max-width: 280px;
+        }
+
+        .toast.show {
+          transform: translateY(0);
+          opacity: 1;
+        }
+
+        /* FILTER BAR */
+        .filter-bar {
+          display: flex;
+          gap: 0.4rem;
+          margin-bottom: 1.25rem;
+          flex-wrap: wrap;
+        }
+
+        .filter-btn {
+          background: none;
+          border: 1px solid var(--border);
+          color: var(--muted);
+          font-family: 'DM Mono', monospace;
+          font-size: 0.6rem;
+          letter-spacing: 0.12em;
+          padding: 0.25rem 0.6rem;
+          border-radius: 1px;
+          cursor: pointer;
+          text-transform: uppercase;
+          transition: all 0.15s;
+        }
+
+        .filter-btn.active { border-color: var(--accent); color: var(--accent); }
+
+        /* SCROLLBAR */
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-track { background: var(--bg); }
+        ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+        @keyframes fadeIn {
+          from { opacity: 0; transform: translateY(8px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+
+        .spot-card { animation: fadeIn 0.25s ease both; }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="logo">
+        <span class="logo-main">SHOWYARD</span>
+        <span class="logo-sub">Car Show Assignment Planner</span>
+    </div>
+    <div class="header-stats">
+        <div class="stat">
+            <div class="stat-num" id="stat-registered">0</div>
+            <div class="stat-label">Registered</div>
+        </div>
+        <div class="stat">
+            <div class="stat-num" id="stat-assigned">0</div>
+            <div class="stat-label">Assigned</div>
+        </div>
+        <div class="stat">
+            <div class="stat-num" id="stat-open">20</div>
+            <div class="stat-label">Open Spots</div>
+        </div>
+    </div>
+</header>
+
+<div class="app">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+
+        <!-- Registration Form -->
+        <div class="form-block">
+            <div class="form-title">Register Vehicle</div>
+
+            <div class="field-row">
+                <div class="field">
+                    <label>Year</label>
+                    <input type="number" id="car-year" placeholder="1969" min="1900" max="2099">
+                </div>
+                <div class="field">
+                    <label>Category</label>
+                    <select id="car-category">
+                        <option value="muscle">Muscle</option>
+                        <option value="classic">Classic</option>
+                        <option value="exotic">Exotic</option>
+                        <option value="custom">Custom</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="field">
+                <label>Make</label>
+                <input type="text" id="car-make" placeholder="Chevrolet">
+            </div>
+
+            <div class="field">
+                <label>Model</label>
+                <input type="text" id="car-model" placeholder="Camaro SS">
+            </div>
+
+            <div class="field">
+                <label>Owner Name</label>
+                <input type="text" id="car-owner" placeholder="John Rivera">
+            </div>
+
+            <div class="field">
+                <label>Display Features</label>
+                <select id="car-features" multiple style="height: 70px; font-size: 0.7rem;">
+                    <option value="Hood Open">Hood Open</option>
+                    <option value="Angled Wheels">Angled Wheels</option>
+                    <option value="Raised Platform">Raised Platform</option>
+                    <option value="Windshield Board">Windshield Board</option>
+                    <option value="Specialty Lighting">Specialty Lighting</option>
+                    <option value="Storyboard">Storyboard</option>
+                </select>
+            </div>
+
+            <div class="field">
+                <label>Notes</label>
+                <textarea id="car-notes" placeholder="Special display requirements..."></textarea>
+            </div>
+
+            <button class="btn-primary" onclick="registerCar()">+ Add to Queue</button>
+        </div>
+
+        <!-- Categories -->
+        <div class="categories">
+            <div class="section-label">Categories</div>
+            <div class="category-list">
+                <div class="category-item active" data-cat="all" onclick="filterByCategory('all', this)">
+                    <div class="cat-dot" style="background:#e8c84a"></div>
+                    <span class="cat-name">All Vehicles</span>
+                    <span class="cat-count" id="count-all">0</span>
+                </div>
+                <div class="category-item" data-cat="muscle" onclick="filterByCategory('muscle', this)">
+                    <div class="cat-dot" style="background:var(--muscle)"></div>
+                    <span class="cat-name">Muscle Cars</span>
+                    <span class="cat-count" id="count-muscle">0</span>
+                </div>
+                <div class="category-item" data-cat="classic" onclick="filterByCategory('classic', this)">
+                    <div class="cat-dot" style="background:var(--classic)"></div>
+                    <span class="cat-name">Classic</span>
+                    <span class="cat-count" id="count-classic">0</span>
+                </div>
+                <div class="category-item" data-cat="exotic" onclick="filterByCategory('exotic', this)">
+                    <div class="cat-dot" style="background:var(--exotic)"></div>
+                    <span class="cat-name">Exotic</span>
+                    <span class="cat-count" id="count-exotic">0</span>
+                </div>
+                <div class="category-item" data-cat="custom" onclick="filterByCategory('custom', this)">
+                    <div class="cat-dot" style="background:var(--custom)"></div>
+                    <span class="cat-name">Custom Builds</span>
+                    <span class="cat-count" id="count-custom">0</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Key Considerations -->
+        <div class="considerations">
+            <div class="section-label">Display Checklist</div>
+            <div id="checklist-items"></div>
+        </div>
+
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="main">
+        <div class="main-header">
+            <div class="view-title" id="view-title">Spot Grid — All</div>
+            <div class="view-controls">
+                <button class="btn-view active" onclick="setView('grid', this)">Grid</button>
+                <button class="btn-view" onclick="setView('layout', this)">Layout Map</button>
+            </div>
+        </div>
+
+        <div class="filter-bar" id="filter-bar">
+            <button class="filter-btn active" onclick="setFilter('all', this)">All</button>
+            <button class="filter-btn" onclick="setFilter('empty', this)">Open</button>
+            <button class="filter-btn" onclick="setFilter('occupied', this)">Assigned</button>
+            <button class="filter-btn" onclick="setFilter('muscle', this)">Muscle</button>
+            <button class="filter-btn" onclick="setFilter('classic', this)">Classic</button>
+            <button class="filter-btn" onclick="setFilter('exotic', this)">Exotic</button>
+            <button class="filter-btn" onclick="setFilter('custom', this)">Custom</button>
+        </div>
+
+        <!-- Grid View -->
+        <div class="grid-view" id="grid-view">
+            <div class="spots-grid" id="spots-grid"></div>
+
+            <div class="queue-section">
+                <div class="queue-label">
+                    <span class="section-label" style="margin:0">Unassigned Queue (<span id="queue-count">0</span>)</span>
+                    <span style="font-size:0.6rem; color:var(--muted)">Drag to a spot or click Auto-Assign</span>
+                </div>
+                <div style="display:flex; gap:0.5rem; align-items:center; margin-bottom:0.75rem;">
+                    <button class="btn-primary" style="width:auto; padding: 0.4rem 1rem; font-size:0.85rem;" onclick="autoAssign()">Auto-Assign All</button>
+                    <button class="btn-primary" style="width:auto; padding: 0.4rem 1rem; font-size:0.85rem; background:var(--surface2); color:var(--text);" onclick="clearAll()">Clear All</button>
+                </div>
+                <div class="queue-list" id="queue-list"></div>
+            </div>
+        </div>
+
+        <!-- Layout View -->
+        <div class="layout-view" id="layout-view">
+            <div id="layout-grid-container"></div>
+        </div>
+
+    </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+    // ── STATE ──────────────────────────────────────────────────────────────────
+    const TOTAL_SPOTS = 20;
+    const CAT_COLORS = { muscle: '#c44a2a', classic: '#4a7ec4', exotic: '#8b4ac4', custom: '#4ac47e' };
+
+    let spots = Array.from({ length: TOTAL_SPOTS }, (_, i) => ({
+      id: i + 1,
+      car: null,
+      features: ['Hood Open', 'Angled Wheels']
+    }));
+
+    let queue = [];
+    let activeFilter = 'all';
+    let activeView = 'grid';
+    let draggedCarId = null;
+
+    const CHECKLIST = [
+      { icon: '↔', text: 'Adequate spacing between vehicles for viewer access' },
+      { icon: '⬡', text: '3D windshield board stand for 16"×20" display cards' },
+      { icon: '◎', text: 'Specialized lighting to highlight curves and chrome' },
+      { icon: '≋', text: 'Informative storyboards and custom signage per car' },
+      { icon: '⊟', text: 'Display stands break down easily for transport' },
+      { icon: '◫', text: 'Registration forms collected — make, model, year, photos' },
+    ];
+
+    // Seed some cars for demo
+    const SEED_CARS = [
+      { id: 'c1', year: 1969, make: 'Chevrolet', model: 'Camaro SS', owner: 'Rick Morales', category: 'muscle', features: ['Hood Open', 'Specialty Lighting'], notes: 'Award winner 2023' },
+      { id: 'c2', year: 1957, make: 'Ford', model: 'Thunderbird', owner: 'Diana Chen', category: 'classic', features: ['Windshield Board', 'Storyboard'], notes: '' },
+      { id: 'c3', year: 2022, make: 'Lamborghini', model: 'Huracán EVO', owner: 'Samir Patel', category: 'exotic', features: ['Angled Wheels', 'Specialty Lighting'], notes: 'Prefers corner spot' },
+      { id: 'c4', year: 1977, make: 'Pontiac', model: 'Trans Am', owner: 'Gary Walsh', category: 'muscle', features: ['Hood Open'], notes: '' },
+      { id: 'c5', year: 1965, make: 'Shelby', model: 'Cobra 427', owner: 'Lena Torres', category: 'classic', features: ['Raised Platform', 'Windshield Board'], notes: '' },
+    ];
+
+    // ── INIT ───────────────────────────────────────────────────────────────────
+    function init() {
+      renderChecklist();
+      SEED_CARS.forEach(c => queue.push(c));
+      renderAll();
+    }
+
+    // ── REGISTER CAR ──────────────────────────────────────────────────────────
+    function registerCar() {
+      const year = document.getElementById('car-year').value;
+      const make = document.getElementById('car-make').value.trim();
+      const model = document.getElementById('car-model').value.trim();
+      const owner = document.getElementById('car-owner').value.trim();
+      const category = document.getElementById('car-category').value;
+      const notes = document.getElementById('car-notes').value.trim();
+      const featSelect = document.getElementById('car-features');
+      const features = Array.from(featSelect.selectedOptions).map(o => o.value);
+
+      if (!make || !model) { showToast('Enter at least Make and Model'); return; }
+
+      const car = {
+        id: 'c' + Date.now(),
+        year: year || '—',
+        make, model, owner, category, features, notes
+      };
+
+      queue.push(car);
+      renderAll();
+      showToast(`${year} ${make} ${model} added to queue`);
+
+      // reset
+      ['car-year','car-make','car-model','car-owner','car-notes'].forEach(id => document.getElementById(id).value = '');
+      featSelect.selectedIndex = -1;
+    }
+
+    // ── AUTO ASSIGN ────────────────────────────────────────────────────────────
+    function autoAssign() {
+      let assigned = 0;
+      [...queue].forEach(car => {
+        const emptySpot = spots.find(s => !s.car);
+        if (emptySpot) {
+          emptySpot.car = car;
+          queue = queue.filter(c => c.id !== car.id);
+          assigned++;
+        }
+      });
+      renderAll();
+      if (assigned) showToast(`${assigned} car${assigned>1?'s':''} auto-assigned`);
+      else showToast('No open spots available');
+    }
+
+    function clearAll() {
+      spots.forEach(s => {
+        if (s.car) { queue.push(s.car); s.car = null; }
+      });
+      renderAll();
+      showToast('All assignments cleared');
+    }
+
+    function removeFromSpot(spotId) {
+      const spot = spots.find(s => s.id === spotId);
+      if (spot && spot.car) {
+        queue.push(spot.car);
+        spot.car = null;
+        renderAll();
+      }
+    }
+
+    // ── DRAG & DROP ────────────────────────────────────────────────────────────
+    function onDragStart(carId) {
+      draggedCarId = carId;
+    }
+
+    function onDrop(spotId) {
+      if (!draggedCarId) return;
+      const spot = spots.find(s => s.id === spotId);
+      if (!spot || spot.car) { showToast('Spot already occupied'); draggedCarId = null; return; }
+
+      const car = queue.find(c => c.id === draggedCarId);
+      if (!car) { draggedCarId = null; return; }
+
+      spot.car = car;
+      queue = queue.filter(c => c.id !== draggedCarId);
+      draggedCarId = null;
+      renderAll();
+      showToast(`Spot #${spotId} assigned`);
+    }
+
+    // ── FILTER ─────────────────────────────────────────────────────────────────
+    function setFilter(filter, btn) {
+      activeFilter = filter;
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      renderSpots();
+    }
+
+    function filterByCategory(cat, el) {
+      document.querySelectorAll('.category-item').forEach(i => i.classList.remove('active'));
+      el.classList.add('active');
+      activeFilter = cat;
+      document.querySelectorAll('.filter-btn').forEach(b => {
+        b.classList.toggle('active', b.textContent.toLowerCase() === (cat === 'all' ? 'all' : cat));
+      });
+      renderSpots();
+    }
+
+    // ── VIEW ───────────────────────────────────────────────────────────────────
+    function setView(view, btn) {
+      activeView = view;
+      document.querySelectorAll('.btn-view').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('grid-view').classList.toggle('hidden', view !== 'grid');
+      document.getElementById('filter-bar').style.display = view === 'grid' ? '' : 'none';
+      document.getElementById('layout-view').classList.toggle('active', view === 'layout');
+      if (view === 'layout') renderLayout();
+    }
+
+    // ── RENDER ─────────────────────────────────────────────────────────────────
+    function renderAll() {
+      renderSpots();
+      renderQueue();
+      renderStats();
+      renderCounts();
+      if (activeView === 'layout') renderLayout();
+    }
+
+    function renderChecklist() {
+      const el = document.getElementById('checklist-items');
+      el.innerHTML = CHECKLIST.map(c => `
+        <div class="consideration-item">
+          <span class="c-icon">${c.icon}</span>
+          <span>${c.text}</span>
+        </div>
+      `).join('');
+    }
+
+    function filteredSpots() {
+      if (activeFilter === 'all') return spots;
+      if (activeFilter === 'empty') return spots.filter(s => !s.car);
+      if (activeFilter === 'occupied') return spots.filter(s => s.car);
+      return spots.filter(s => s.car && s.car.category === activeFilter);
+    }
+
+    function renderSpots() {
+      const grid = document.getElementById('spots-grid');
+      const visible = filteredSpots();
+
+      grid.innerHTML = visible.map((spot, i) => {
+        const car = spot.car;
+        const catColor = car ? CAT_COLORS[car.category] : null;
+        const badge = car ? `<span class="spot-category-badge" style="background:${catColor}22;color:${catColor}">${car.category}</span>` : '';
+        const features = spot.features.map(f => `<span class="feature-tag">${f}</span>`).join('');
+        const body = car ? `
+          <div class="car-assigned">
+            <div class="car-year">${car.year}</div>
+            <div class="car-make-model">${car.make} ${car.model}</div>
+            <div class="car-owner">${car.owner || 'Unknown owner'}</div>
+            ${car.notes ? `<div class="car-notes">${car.notes}</div>` : ''}
+          </div>
+        ` : `<div class="spot-empty">Drop car here</div>`;
+
+        return `
+          <div class="spot-card ${car ? 'occupied' : ''}"
+               style="animation-delay:${i*0.03}s"
+               ondragover="event.preventDefault(); this.classList.add('drag-over')"
+               ondragleave="this.classList.remove('drag-over')"
+               ondrop="this.classList.remove('drag-over'); onDrop(${spot.id})">
+            ${car ? `<button class="btn-remove" onclick="removeFromSpot(${spot.id})" title="Unassign">✕</button>` : ''}
+            <div class="spot-header">
+              <div class="spot-num">#${String(spot.id).padStart(2,'0')}</div>
+              ${badge}
+            </div>
+            <div class="spot-body">${body}</div>
+            <div class="spot-features">${features}</div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('view-title').textContent = `Spot Grid — ${activeFilter.charAt(0).toUpperCase()+activeFilter.slice(1)}`;
+    }
+
+    function renderQueue() {
+      const list = document.getElementById('queue-list');
+      document.getElementById('queue-count').textContent = queue.length;
+
+      if (queue.length === 0) {
+        list.innerHTML = '<span style="font-size:0.65rem;color:var(--muted);letter-spacing:0.1em;">All vehicles assigned</span>';
+        return;
+      }
+
+      list.innerHTML = queue.map(car => {
+        const color = CAT_COLORS[car.category];
+        return `
+          <div class="queue-car" draggable="true"
+               ondragstart="onDragStart('${car.id}')">
+            <div class="queue-car-cat" style="background:${color}"></div>
+            <div>
+              <div class="queue-car-name">${car.year} ${car.make} ${car.model}</div>
+              <div style="font-size:0.55rem;color:var(--muted)">${car.owner || 'Owner TBD'}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderStats() {
+      const assigned = spots.filter(s => s.car).length;
+      document.getElementById('stat-registered').textContent = queue.length + assigned;
+      document.getElementById('stat-assigned').textContent = assigned;
+      document.getElementById('stat-open').textContent = TOTAL_SPOTS - assigned;
+    }
+
+    function renderCounts() {
+      const all = queue.length + spots.filter(s=>s.car).length;
+      document.getElementById('count-all').textContent = all;
+      ['muscle','classic','exotic','custom'].forEach(cat => {
+        const n = queue.filter(c=>c.category===cat).length + spots.filter(s=>s.car&&s.car.category===cat).length;
+        document.getElementById('count-'+cat).textContent = n;
+      });
+    }
+
+    function renderLayout() {
+      const container = document.getElementById('layout-grid-container');
+      const rows = [
+        { label: '▲  ENTRANCE ROW A', spotIds: [1,2,3,4,5] },
+        { label: 'CENTER ROW B', spotIds: [6,7,8,9,10] },
+        { label: 'CENTER ROW C', spotIds: [11,12,13,14,15] },
+        { label: '▼  BACK ROW D', spotIds: [16,17,18,19,20] },
+      ];
+
+      container.innerHTML = `
+        <div class="layout-grid">
+          ${rows.map(row => `
+            <div class="layout-label">${row.label}</div>
+            ${row.spotIds.map(sid => {
+              const spot = spots.find(s => s.id === sid);
+              const car = spot ? spot.car : null;
+              const color = car ? CAT_COLORS[car.category] : null;
+              return `
+                <div class="layout-spot ${car ? 'occupied' : ''}"
+                     style="${color ? `border-color:${color}55;` : ''}"
+                     title="${car ? car.year+' '+car.make+' '+car.model : 'Empty spot #'+sid}">
+                  ${color ? `<style>.layout-spot:nth-child(${sid}){}</style>` : ''}
+                  <div style="position:absolute;inset:0;background:${color||'transparent'};opacity:0.1;pointer-events:none"></div>
+                  <div class="layout-spot-num" style="color:${car?color:'var(--muted)'}">#${String(sid).padStart(2,'0')}</div>
+                  ${car ? `<div class="layout-spot-name">${car.make}<br>${car.model}</div>` : ''}
+                </div>
+              `;
+            }).join('')}
+          `).join('')}
+        </div>
+        <p style="font-size:0.6rem;color:var(--muted);margin-top:0.75rem;letter-spacing:0.08em">
+          Color indicates category · Click Grid view to manage assignments
+        </p>
+      `;
+    }
+
+    // ── TOAST ──────────────────────────────────────────────────────────────────
+    let toastTimer;
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.remove('show'), 2800);
+    }
+
+    // ── BOOT ───────────────────────────────────────────────────────────────────
+    init();
+</script>
+</body>
+</html>

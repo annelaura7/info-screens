@@ -1,22 +1,17 @@
 {
   "name": "info-screens",
   "version": "1.0.0",
-  "description": "Näidis README test 1",
-  "main": "index.js",
+  "description": "Real-time race management system for Beachside Racetrack.",
+  "main": "server/server.js",
   "scripts": {
     "start": "node server/server.js",
-    "dev": "node server/server.js"
-  },
-  "repository": {
-    "type": "git",
-    "url": "https://gitea.kood.tech/annelaura/info-screens"
+    "dev": "cross-env NODE_ENV=dev node server/server.js"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
-  "type": "commonjs",
   "dependencies": {
-    "cors": "^2.8.6",
+    "cross-env": "^10.1.0",
     "dotenv": "^17.3.1",
     "express": "^5.2.1",
     "socket.io": "^4.8.3"
