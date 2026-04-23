@@ -1,6 +1,6 @@
 <!--
   Public display showing the upcoming race session and its drivers.
-  When a session ends, shows a paddock call alert for 60 seconds before returning to the queue.
+  When a session ends, shows a paddock call alert for the NEXT session until the next race starts.
 -->
 
 <!DOCTYPE html>
@@ -49,48 +49,43 @@
     const contentDiv = document.getElementById('content');
     const titleEl = document.getElementById('title');
 
-    // Global lock to prioritize Paddock Call over general updates
+    // Controls paddock call visibility between sessions.
     let paddockMessageActive = false;
-    let paddockTimeout = null;
+    let paddockSession = null;
 
 
     // PADDOCK CALL LOGIC
     // Triggered when the Safety Official ends a session.
     socket.on('race:next-session', (data) => {
-      paddockMessageActive = true;
+      paddockMessageActive = Boolean(data.proceedToPaddock);
+      paddockSession = data.session || null;
 
-      const session = data.session || null;
-      const isPaddock = data.proceedToPaddock || false;
-
-      // Update UI with the specific Paddock context
-      updateUI(session, isPaddock);
-
-      // Reset existing timers if any
-      if (paddockTimeout) clearTimeout(paddockTimeout);
-
-      // Display must lock for 60 seconds
-      paddockTimeout = setTimeout(() => {
-        paddockMessageActive = false;
-        // Request fresh data to return to the normal upcoming queue
-        socket.emit('request:data-refresh');
-      }, 60000);
+      // Render immediately with the next session context
+      updateUI(paddockSession, paddockMessageActive);
     });
 
     // Decides which session to display based on the current race state
     socket.on('data:updated', (sessions) => {
-      // Prevent updates if the 60-second Paddock lock is active
-      if (paddockMessageActive) return;
-
       const activeSession = sessions.find(s => s.status === 'active');
       const pendingSessions = sessions.filter(s => s.status === 'pending');
+      const nextPending = pendingSessions[0] || null;
 
       if (activeSession) {
+        // New race started: paddock message must disappear immediately.
+        paddockMessageActive = false;
+        paddockSession = null;
+
         // Show the next available pending session while current is active
-        const nextPending = pendingSessions[0];
         updateUI(nextPending || null, false, true);
       } else {
+        if (paddockMessageActive) {
+          // Between sessions, keep paddock message on the upcoming session.
+          updateUI(nextPending || paddockSession || null, true, false);
+          return;
+        }
+
         // Default mode: Show the first pending session in the queue
-        updateUI(pendingSessions[0] || null, false, false);
+        updateUI(nextPending, false, false);
       }
     });
 

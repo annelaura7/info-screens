@@ -242,13 +242,12 @@ io.on('connection', (socket) => {
             return;
         }
 
-        const finishedSession = db.sessions.find(s => s.id === db.currentRaceState.currentRaceId);
         const sessionIndex = db.sessions.findIndex(s => s.id === db.currentRaceState.currentRaceId);
         if (sessionIndex !== -1) db.sessions[sessionIndex].status = 'ended';
 
-        if (finishedSession) {
-            io.emit('race:next-session', { proceedToPaddock: true, session: finishedSession });
-        }
+        // Notify displays using the NEXT upcoming session context (not the finished one).
+        const nextPendingSession = db.sessions.find(s => s.status === 'pending' && s.drivers && s.drivers.length > 0) || null;
+        io.emit('race:next-session', { proceedToPaddock: true, session: nextPendingSession });
 
         stopCountdown();
         db.currentRaceState = {
